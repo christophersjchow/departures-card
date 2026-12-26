@@ -92,9 +92,10 @@ as names, headsigns and notices, comes from the source in its own words.
 ### How the card shows times
 
 Less than a minute away is "now", less than an hour is minutes, and anything later is the clock time by default. Set
-the card's `relative_time` option to add a localized phrase such as "in 2 hr" to the right of later departure rows,
-keeping their clock times in place. The next-departure countdown uses relative wording too. Exact scheduled and estimated
-clock times remain in the popup. A departure whose `estimated` time is more than a minute in the past is hidden, so a
+`default_time_display: relative` to start departure times with a localized phrase such as "in 2 hr". Tap a departure
+time to switch that departure between relative and clock time; the next-departure countdown follows the configured
+default. Exact scheduled and estimated clock times remain in the popup. A departure whose `estimated` time is more than
+a minute in the past is hidden, so a
 sensor that updates every minute doesn't show a bus that has already gone. Cancelled departures stay in the list unless
 the card is set to hide them. The stop's `notices` are shown in full under its name, unless the card is set to put them
 behind a button or to hide them.

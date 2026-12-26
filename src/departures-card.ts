@@ -37,7 +37,7 @@ import { MIN_COLUMNS, compactRows, layoutStyles, rowsPx, soonest } from "./layou
 import { idsInfo, lineRest, lookHeader, lookLine, lookMessage, lookScroll, markBar, measureLine, nothingToShow, problem } from "./look";
 import type { LineFit, LinePart } from "./look";
 import { browserLanguage, translate } from "./localize/localize";
-import { DESTINATIONS, ICON_MODES, LAYOUTS, NOTICE_MODES, iconModeOf } from "./types";
+import { DEFAULT_TIME_DISPLAYS, DESTINATIONS, ICON_MODES, LAYOUTS, NOTICE_MODES, iconModeOf } from "./types";
 import type { Departure, DeparturesCardConfig, Layout, NoticeMode, SectionConfig, ShownDeparture } from "./types";
 
 /**
@@ -168,8 +168,8 @@ export class DeparturesCard extends LitElement {
     @state() private lineFit: LineFit = { rest: "words", label: true };
     /** Compact's subtitle under the destination, as the header row can't fit it beside a long name. */
     @state() private subBelow = false;
-    /** Later departures the user has switched back to clock time while relative times are enabled. */
-    @state() private clockTimes = new Set<string>();
+    /** Departure times the user has switched away from the configured default. */
+    @state() private toggledTimes = new Set<string>();
 
     /** The departure whose details are open in the popup, by its key. */
     @state() private open?: string;
@@ -224,6 +224,9 @@ export class DeparturesCard extends LitElement {
         if (config.icon_mode != null && !ICON_MODES.includes(config.icon_mode)) {
             throw new Error(translate(browserLanguage(), "common.invalid_icon_mode"));
         }
+        if (config.default_time_display != null && !DEFAULT_TIME_DISPLAYS.includes(config.default_time_display)) {
+            throw new Error(translate(browserLanguage(), "common.invalid_time_display"));
+        }
         // An empty `departures:` in YAML is null, the default as a missing one is.
         if (config.departures != null && !(Number.isInteger(config.departures) && config.departures >= 1)) {
             throw new Error(translate(browserLanguage(), "common.invalid_departures"));
@@ -250,7 +253,7 @@ export class DeparturesCard extends LitElement {
         if (full && !validHeight(config, MIN_ROWS)) {
             throw new Error(translate(browserLanguage(), "common.invalid_height").replace("{min}", String(rowsHeight(MIN_ROWS))));
         }
-        this.clockTimes = new Set();
+        this.toggledTimes = new Set();
         this.config = { ...config, entities };
     }
 
@@ -875,8 +878,8 @@ export class DeparturesCard extends LitElement {
     }
 
     /**
-     * A later departure's time, line and destination, and at its end how late it is and where it leaves from. In relative
-     * mode its clock time is a button that switches back and forth. One that has come in is dimmed.
+     * A later departure's time, line and destination, and at its end how late it is and where it leaves from. Its time
+     * button switches between the configured default and the other mode. One that has come in is dimmed.
      */
     private row(departure: ShownDeparture, key: string, mixed: boolean): TemplateResult {
         const cancelled = !!departure.cancelled;
@@ -887,7 +890,7 @@ export class DeparturesCard extends LitElement {
             ${beside ? this.statusIcon(departure, mixed, mixed) : nothing}
             <span class="headsign" title=${departure.headsign ?? nothing}>${this.destination(departure, mixed, mixed, !beside)}</span>
         `;
-        if (this.config?.relative_time && !cancelled) {
+        if (!cancelled) {
             return html`
                 <div class="row toggling-time ${arrived ? "came-in" : ""}">
                     ${this.timeToggle(departure, key)}
@@ -911,24 +914,25 @@ export class DeparturesCard extends LitElement {
         `;
     }
 
-    /** Switch one later departure between its localized relative time and its estimated clock time. */
-    private toggleClockTime(key: string): void {
-        const clockTimes = new Set(this.clockTimes);
-        if (clockTimes.has(key)) {
-            clockTimes.delete(key);
+    /** Switch one departure between its localized relative time and its estimated clock time. */
+    private toggleTime(key: string): void {
+        const toggledTimes = new Set(this.toggledTimes);
+        if (toggledTimes.has(key)) {
+            toggledTimes.delete(key);
         } else {
-            clockTimes.add(key);
+            toggledTimes.add(key);
         }
-        this.clockTimes = clockTimes;
+        this.toggledTimes = toggledTimes;
     }
 
     /** A departure's current time and an accessible action to switch between relative and clock time. */
     private timeToggle(departure: ShownDeparture, key: string, className = "time-toggle"): TemplateResult {
-        const showingClock = this.clockTimes.has(key);
+        const defaultClock = this.config?.default_time_display !== "relative";
+        const showingClock = this.toggledTimes.has(key) ? !defaultClock : defaultClock;
         const time = showingClock ? this.when(departure.estimated) : this.relativeTime(departure.estimated);
         const action = this.text(showingClock ? "common.show_relative_time" : "common.show_clock_time");
         const classes = className === "time-toggle" ? className : `${className} time-toggle`;
-        return html`<button class=${classes} title=${action} aria-label=${`${time}; ${action}`} @click=${() => this.toggleClockTime(key)}>
+        return html`<button class=${classes} title=${action} aria-label=${`${time}; ${action}`} @click=${() => this.toggleTime(key)}>
             ${time}
         </button>`;
     }
@@ -1214,29 +1218,20 @@ export class DeparturesCard extends LitElement {
             </span>
             ${this.alert(stop.troubles)}
         `;
-        if (this.config?.relative_time) {
-            const thenKey = then ? `${stop.keyEntity}#${then.key}` : undefined;
-            return html`
-                <div class="c-row">
-                    <button class="c-row-details" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
-                        ${details}
-                    </button>
-                    <span class="c-when">
-                        ${this.timeToggle(next, key, "c-count")}
-                        <span class="c-then">
-                            ${then ? html`${this.text("common.then")} ${this.timeToggle(then, thenKey!, "c-then-time")}` : nothing}
-                        </span>
+        const thenKey = then ? `${stop.keyEntity}#${then.key}` : undefined;
+        return html`
+            <div class="c-row">
+                <button class="c-row-details" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
+                    ${details}
+                </button>
+                <span class="c-when">
+                    ${this.timeToggle(next, key, "c-count")}
+                    <span class="c-then">
+                        ${then ? html`${this.text("common.then")} ${this.timeToggle(then, thenKey!, "c-then-time")}` : nothing}
                     </span>
-                </div>
-            `;
-        }
-        return html`<button class="c-row" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
-            ${details}
-            <span class="c-when">
-                <span class="c-count">${this.countdown(next)}</span>
-                <span class="c-then">${then ? html`${this.text("common.then")} ${this.when(then.estimated)}` : nothing}</span>
-            </span>
-        </button>`;
+                </span>
+            </div>
+        `;
     }
 
     /**
@@ -1285,20 +1280,13 @@ export class DeparturesCard extends LitElement {
             <span class="look-line-main" title=${next.headsign ?? nothing}>${next.headsign ?? ""}</span>
         `;
         const rest = lineRest([...alerts, ...occupancyParts, ...parts], this.lineFit);
-        if (this.config?.relative_time) {
-            return html`<ha-card class="line">
-                <div class="l-row look-line ${fit}">
-                    <button class="l-row-details" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
-                        ${details}
-                    </button>
-                    ${this.timeToggle(next, key, "l-count")} ${rest}
-                </div>
-            </ha-card>`;
-        }
         return html`<ha-card class="line">
-            <button class="l-row look-line ${fit}" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
-                ${details}<span class="l-count">${this.countdownText(next)}</span>${rest}
-            </button>
+            <div class="l-row look-line ${fit}">
+                <button class="l-row-details" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
+                    ${details}
+                </button>
+                ${this.timeToggle(next, key, "l-count")} ${rest}
+            </div>
         </ha-card>`;
     }
 
@@ -1348,7 +1336,7 @@ export class DeparturesCard extends LitElement {
 
     /** How soon a departure leaves: "now", minutes under an hour, otherwise its clock time with its day when not today. */
     private countdown(departure: ShownDeparture): TemplateResult | string {
-        if (this.config?.relative_time) {
+        if (this.config?.default_time_display === "relative") {
             return this.relativeTime(departure.estimated);
         }
         const minutes = minutesUntil(departure.estimated, Date.now());
@@ -1360,7 +1348,7 @@ export class DeparturesCard extends LitElement {
     }
 
     private countdownText(departure: ShownDeparture): string {
-        if (this.config?.relative_time) {
+        if (this.config?.default_time_display === "relative") {
             return this.relativeTime(departure.estimated);
         }
         const minutes = minutesUntil(departure.estimated, Date.now());
