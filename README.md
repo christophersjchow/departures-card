@@ -99,6 +99,8 @@ These are for a dashboard fitted by hand, such as a wall display. The visual edi
   rest, which is its timetable time and estimate, its track or gate by name, its notice in full, and whether it is
   cancelled or has come in, in the same colours as on the card. Its last line names where the data comes from, as the
   sensor's attribution says. With stops side by side it opens over the stop its line is in. Its close button, a click on the same line, a click elsewhere or Esc closes it.
+- **Occupancy:** when a source provides it, a coloured seat icon shows the overall passenger load. The popup includes
+  the status in words and per-carriage occupancy when available.
 - **The line's colour**, when the integration gives one, otherwise a colour by vehicle type.
 - **The vehicle type's icon** in the badge of a line that has no number or name of its own, such as a rural bus
   route known only by its stops.

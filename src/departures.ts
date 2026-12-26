@@ -47,6 +47,99 @@ export function departuresSensors(hass: HomeAssistant): string[] {
         .sort();
 }
 
+export type OccupancyTone = "available" | "few" | "standing" | "full" | "unknown";
+
+export interface OccupancyInfo {
+    /** A translated card string when the value is a known occupancy level. */
+    translationKey?: string;
+    /** A readable source value when the card does not know its code. */
+    label?: string;
+    tone: OccupancyTone;
+}
+
+export interface CarriageOccupancyInfo {
+    carriage: string;
+    occupancy: OccupancyInfo;
+}
+
+const OCCUPANCY_CODES: Record<string, OccupancyInfo> = {
+    EMPTY: { translationKey: "common.occupancy_empty", tone: "available" },
+    MANY_SEATS: { translationKey: "common.occupancy_many_seats", tone: "available" },
+    MANY_SEATS_AVAILABLE: { translationKey: "common.occupancy_many_seats", tone: "available" },
+    FEW_SEATS: { translationKey: "common.occupancy_few_seats", tone: "few" },
+    FEW_SEATS_AVAILABLE: { translationKey: "common.occupancy_few_seats", tone: "few" },
+    STANDING_ONLY: { translationKey: "common.occupancy_standing", tone: "standing" },
+    STANDING_ROOM_ONLY: { translationKey: "common.occupancy_standing", tone: "standing" },
+    CRUSHED: { translationKey: "common.occupancy_crowded", tone: "full" },
+    CRUSHED_STANDING_ROOM_ONLY: { translationKey: "common.occupancy_crowded", tone: "full" },
+    FULL: { translationKey: "common.occupancy_full", tone: "full" },
+    NOT_ACCEPTING_PASSENGERS: { translationKey: "common.occupancy_not_accepting", tone: "full" },
+    NO_DATA: { translationKey: "common.occupancy_unknown", tone: "unknown" },
+    UNKNOWN: { translationKey: "common.occupancy_unknown", tone: "unknown" },
+    UNAVAILABLE: { translationKey: "common.occupancy_unknown", tone: "unknown" },
+};
+
+// TfNSW's carriage occupancy levels: empty, many seats, few seats, standing, crowded, full.
+const OCCUPANCY_NUMBERS = [
+    OCCUPANCY_CODES.EMPTY,
+    OCCUPANCY_CODES.MANY_SEATS_AVAILABLE,
+    OCCUPANCY_CODES.FEW_SEATS_AVAILABLE,
+    OCCUPANCY_CODES.STANDING_ROOM_ONLY,
+    OCCUPANCY_CODES.CRUSHED_STANDING_ROOM_ONLY,
+    OCCUPANCY_CODES.FULL,
+];
+
+/** Turn a source occupancy code into a translated label and a colour tone. Unknown text stays readable. */
+export function occupancyInfo(value: unknown): OccupancyInfo | undefined {
+    if (typeof value === "number" && Number.isInteger(value)) {
+        return OCCUPANCY_NUMBERS[value];
+    }
+    if (typeof value !== "string" || value.trim() === "") {
+        return undefined;
+    }
+
+    const normalized = value
+        .trim()
+        .toUpperCase()
+        .replace(/[\s-]+/g, "_");
+    if (/^\d+$/.test(normalized)) {
+        return OCCUPANCY_NUMBERS[Number(normalized)];
+    }
+    const known = OCCUPANCY_CODES[normalized];
+    if (known) {
+        return known;
+    }
+
+    return {
+        label: normalized
+            .toLowerCase()
+            .split("_")
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(" "),
+        tone: "unknown",
+    };
+}
+
+/** Valid per-carriage values, preserving the source order and skipping malformed entries. */
+export function carriageOccupancies(value: unknown): CarriageOccupancyInfo[] {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+    return value.flatMap((item, index) => {
+        if (typeof item !== "object" || item === null || Array.isArray(item)) {
+            return [];
+        }
+        const carriage = item as Record<string, unknown>;
+        const occupancy = occupancyInfo(carriage.occupancy);
+        if (!occupancy) {
+            return [];
+        }
+        const id = carriage.carriage ?? carriage.name ?? carriage.position_in_consist;
+        const label = typeof id === "string" && id.trim() ? id.trim() : typeof id === "number" ? String(id) : String(index + 1);
+        return [{ carriage: label, occupancy }];
+    });
+}
+
 /**
  * What a section shows: the next departure that isn't cancelled or in already, large, and the ones after it.
  *

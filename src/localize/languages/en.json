@@ -45,7 +45,18 @@
         "on_time": "On time",
         "close": "Close",
         "notices": "Notices",
-        "then": "then"
+        "then": "then",
+        "occupancy": "Occupancy",
+        "carriages": "Carriages",
+        "carriage": "Carriage",
+        "occupancy_empty": "Empty",
+        "occupancy_many_seats": "Many seats",
+        "occupancy_few_seats": "Few seats",
+        "occupancy_standing": "Standing only",
+        "occupancy_crowded": "Very crowded",
+        "occupancy_full": "Full",
+        "occupancy_not_accepting": "No boarding",
+        "occupancy_unknown": "Occupancy unavailable"
     },
     "editor": {
         "layout": "Layout",

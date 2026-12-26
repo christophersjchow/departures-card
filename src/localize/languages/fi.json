@@ -45,7 +45,18 @@
         "on_time": "Aikataulussa",
         "close": "Sulje",
         "notices": "Tiedotteet",
-        "then": "sitten"
+        "then": "sitten",
+        "occupancy": "Matkustajamäärä",
+        "carriages": "Vaunut",
+        "carriage": "Vaunu",
+        "occupancy_empty": "Tyhjä",
+        "occupancy_many_seats": "Paljon istumapaikkoja",
+        "occupancy_few_seats": "Vähän istumapaikkoja",
+        "occupancy_standing": "Vain seisomapaikkoja",
+        "occupancy_crowded": "Erittäin täynnä",
+        "occupancy_full": "Täynnä",
+        "occupancy_not_accepting": "Ei ota matkustajia",
+        "occupancy_unknown": "Ei tietoa matkustajamäärästä"
     },
     "editor": {
         "layout": "Asettelu",

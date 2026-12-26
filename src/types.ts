@@ -69,6 +69,10 @@ export interface Departure {
     arrived?: boolean | null;
     notice?: string | null;
     color?: string | null;
+    /** The vehicle's current occupancy status, as a source-defined value. */
+    occupancy?: string | number | null;
+    /** Per-carriage occupancy, when the source provides it. */
+    occupancy_detail?: Array<{ carriage?: string | number | null; occupancy?: string | number | null }> | null;
 }
 
 /** A departure as the card shows it: with the direction of the sensor it came from, and a key unique in the card. */

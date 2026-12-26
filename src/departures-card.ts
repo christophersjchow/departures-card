@@ -14,18 +14,21 @@ import { repeat } from "lit/directives/repeat.js";
 import { CARD_VERSION, DEFAULT_DEPARTURES, MODE_ICONS, TICK_MS } from "./const";
 import {
     badgeColors,
+    carriageOccupancies,
     clock,
     dayLabel,
     delayMinutes,
     departuresSensors,
     isDeparturesSensor,
     minutesUntil,
+    occupancyInfo,
     sectionsOf,
     shownDepartures,
     statedDirection,
     stopNotices,
     visibleDepartures,
 } from "./departures";
+import type { OccupancyInfo } from "./departures";
 import "./editor";
 import { ScrollFade, fadeStyles } from "./fade";
 import type { HassEntity, HomeAssistant } from "./hass";
@@ -858,7 +861,10 @@ export class DeparturesCard extends LitElement {
                         >${this.destination(departure, true, mixed, !beside)}</span
                     >
                     <span class="meta"
-                        >${beside ? this.statusIcon(departure, true, mixed) : nothing}${this.live(departure)}${this.end(departure, true)}</span
+                        >${beside ? this.statusIcon(departure, true, mixed) : nothing}${this.live(departure)}${this.occupancyIndicator(
+                            departure.occupancy,
+                            true,
+                        )}${this.end(departure, true)}</span
                     >
                 </span>
             </button>
@@ -880,7 +886,8 @@ export class DeparturesCard extends LitElement {
             >
                 ${this.end(departure)}
                 <span class="time">${this.when(cancelled ? departure.scheduled : departure.estimated, cancelled)}</span>
-                ${this.badge(departure, "small")} ${beside ? this.statusIcon(departure, mixed, mixed) : nothing}
+                ${this.badge(departure, "small")} ${this.occupancyIndicator(cancelled ? undefined : departure.occupancy)}
+                ${beside ? this.statusIcon(departure, mixed, mixed) : nothing}
                 <span class="headsign" title=${departure.headsign ?? nothing}>${this.destination(departure, mixed, mixed, !beside)}</span>
             </button>
         `;
@@ -975,6 +982,8 @@ export class DeparturesCard extends LitElement {
     private detailsOf({ departure, attribution }: Shown): TemplateResult {
         const cancelled = !!departure.cancelled;
         const landed = !cancelled && !!departure.arrived;
+        const occupancy = cancelled ? undefined : occupancyInfo(departure.occupancy);
+        const carriages = cancelled ? [] : carriageOccupancies(departure.occupancy_detail);
         const words: TemplateResult[] = [];
         if (cancelled) {
             words.push(html`<span class="alert">${this.text("common.cancelled")}</span>`);
@@ -1005,6 +1014,28 @@ export class DeparturesCard extends LitElement {
                     !cancelled && departure.realtime
                         ? html`<dt>${this.text("common.estimated")}</dt>
                               <dd>${this.live(departure)} ${this.when(departure.estimated)} ${this.delay(delayMinutes(departure))}</dd>`
+                        : nothing
+                }
+                ${
+                    occupancy
+                        ? html`<dt>${this.text("common.occupancy")}</dt>
+                              <dd>${this.occupancyDisplay(occupancy, true)}</dd>`
+                        : nothing
+                }
+                ${
+                    carriages.length
+                        ? html`<dt>${this.text("common.carriages")}</dt>
+                              <dd class="occupancy-details">
+                                  <div class="occupancy-carriages" role="list">
+                                      ${carriages.map(
+                                          ({ carriage, occupancy: status }) =>
+                                              html`<div class="occupancy-carriage" role="listitem">
+                                                  <span class="occupancy-carriage-name">${this.text("common.carriage")} ${carriage}</span>
+                                                  ${this.occupancyDisplay(status, true)}
+                                              </div>`,
+                                      )}
+                                  </div>
+                              </dd>`
                         : nothing
                 }
                 ${
@@ -1136,7 +1167,7 @@ export class DeparturesCard extends LitElement {
             return this.emptyRow(stop, sub);
         }
         return html`<button class="c-row" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
-            ${this.badge(next, "large")}
+            ${this.badge(next, "large")} ${this.occupancyIndicator(next.occupancy)}
             <span class="c-what">
                 <span class="c-dest" title=${next.headsign ?? nothing}>${next.headsign ?? ""}</span>
                 ${sub ? html`<span class="c-sub" title=${sub}>${sub}</span>` : nothing}
@@ -1170,6 +1201,17 @@ export class DeparturesCard extends LitElement {
             </ha-card>`;
         }
         const others = picks.filter((pick, index) => index !== first && pick.next).map((pick) => pick.next!);
+        const occupancy = occupancyInfo(next.occupancy);
+        const occupancyParts: LinePart[] = occupancy
+            ? [
+                  {
+                      long: this.occupancyLabel(occupancy),
+                      icon: "mdi:seat-outline",
+                      tone: `occupancy-${occupancy.tone}`,
+                      title: this.occupancyLabel(occupancy),
+                  },
+              ]
+            : [];
         const parts: LinePart[] = others.length
             ? others.map((other) => ({
                   long: `${other.headsign ?? ""} ${this.countdownText(other)}`.trim(),
@@ -1184,7 +1226,7 @@ export class DeparturesCard extends LitElement {
                 ${this.headerIcon(next)}
                 <span class="look-line-main" title=${next.headsign ?? nothing}>${next.headsign ?? ""}</span>
                 <span class="l-count">${this.countdownText(next)}</span>
-                ${lineRest([...alerts, ...parts], this.lineFit)}
+                ${lineRest([...alerts, ...occupancyParts, ...parts], this.lineFit)}
             </button>
         </ha-card>`;
     }
@@ -1281,6 +1323,25 @@ export class DeparturesCard extends LitElement {
         return departure.realtime
             ? html`<ha-icon class="live" icon="mdi:access-point" title="${this.text("common.realtime")}"></ha-icon>`
             : nothing;
+    }
+
+    /** A translated label for a known occupancy level, or a readable source value otherwise. */
+    private occupancyLabel(occupancy: OccupancyInfo): string {
+        return occupancy.translationKey ? this.text(occupancy.translationKey) : (occupancy.label ?? this.text("common.occupancy_unknown"));
+    }
+
+    /** The occupancy icon and, where there is room, its readable status. */
+    private occupancyDisplay(occupancy: OccupancyInfo, showLabel: boolean): TemplateResult {
+        const label = this.occupancyLabel(occupancy);
+        return html`<span class="occupancy-indicator occupancy-${occupancy.tone}" title=${label} aria-label=${label}>
+            <ha-icon icon="mdi:seat-outline" aria-hidden="true"></ha-icon>
+            ${showLabel ? html`<span class="occupancy-label">${label}</span>` : nothing}
+        </span>`;
+    }
+
+    private occupancyIndicator(value: unknown, showLabel = false): TemplateResult | typeof nothing {
+        const occupancy = occupancyInfo(value);
+        return occupancy ? this.occupancyDisplay(occupancy, showLabel) : nothing;
     }
 
     private delay(minutes: number): TemplateResult | typeof nothing {
@@ -1707,6 +1768,44 @@ export class DeparturesCard extends LitElement {
                     line-height: 18px;
                 }
 
+                .occupancy-indicator {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    flex: none;
+                    font-size: 12px;
+                    line-height: 16px;
+                    white-space: nowrap;
+                    color: var(--secondary-text-color);
+                    --mdc-icon-size: 16px;
+                }
+
+                .occupancy-indicator ha-icon {
+                    display: flex;
+                    flex: none;
+                }
+
+                .occupancy-available {
+                    color: var(--success-color, #43a047);
+                }
+
+                .occupancy-few,
+                .occupancy-standing {
+                    color: var(--warning-color, #ffa600);
+                }
+
+                .occupancy-full {
+                    color: var(--error-color, #db4437);
+                }
+
+                .occupancy-unknown {
+                    color: var(--secondary-text-color);
+                }
+
+                .narrow .next .occupancy-label {
+                    display: none;
+                }
+
                 /* A line's end: how late it is and where it leaves from, never cut. Its own line height, so its two sizes of
                    text on one baseline are no taller than the line they end. */
                 .end {
@@ -1784,8 +1883,8 @@ export class DeparturesCard extends LitElement {
 
                 .two-lines .row {
                     display: grid;
-                    grid-template-columns: auto auto minmax(0, 1fr) auto;
-                    grid-template-areas: "time badge icon end" ". headsign headsign headsign";
+                    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+                    grid-template-areas: "time badge occupancy icon end" ". headsign headsign headsign headsign";
                     gap: 0 10px;
                     padding: 5px 0;
                 }
@@ -1797,6 +1896,11 @@ export class DeparturesCard extends LitElement {
                 .two-lines .row .badge {
                     grid-area: badge;
                     justify-self: start;
+                }
+
+                .two-lines .row .occupancy-indicator {
+                    grid-area: occupancy;
+                    align-self: center;
                 }
 
                 .two-lines .row .end {
@@ -2048,6 +2152,49 @@ export class DeparturesCard extends LitElement {
                 .details dd {
                     margin: 0;
                     overflow-wrap: break-word;
+                }
+
+                .occupancy-details {
+                    padding-top: 2px;
+                }
+
+                .occupancy-carriages {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+                    gap: 4px;
+                }
+
+                .occupancy-carriage {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    min-width: 0;
+                    padding: 2px 6px;
+                    border-radius: 6px;
+                    background: color-mix(in srgb, var(--secondary-text-color) 6%, transparent);
+                }
+
+                .occupancy-carriage-name {
+                    min-width: 0;
+                    color: var(--secondary-text-color);
+                }
+
+                .look-rest-item.occupancy-available,
+                .look-rest-icon.occupancy-available {
+                    color: var(--success-color, #43a047);
+                }
+
+                .look-rest-item.occupancy-few,
+                .look-rest-item.occupancy-standing,
+                .look-rest-icon.occupancy-few,
+                .look-rest-icon.occupancy-standing {
+                    color: var(--warning-color, #ffa600);
+                }
+
+                .look-rest-item.occupancy-full,
+                .look-rest-icon.occupancy-full {
+                    color: var(--error-color, #db4437);
                 }
 
                 .details .live {

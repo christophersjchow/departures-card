@@ -65,21 +65,23 @@ that changes on its own, such as "in 4 min".
 
 ## Departures
 
-| Field       | Type     | Required | Meaning                                                                                                                                                                                                                        |
-| ----------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`        | string   | **MUST** | Unique within the entity and stable between updates. Prefix it with the kind of identifier, such as `trip:HSL:1055_20261004_Ma_2_1645/2026-10-04` or `train:2026-10-04/45`.                                                    |
-| `line`      | string   | **MUST** | What the line or train is called, short enough for a badge, such as `55`, `IC 45` or `M2`. An empty string when the line has no such name, such as a rural route known only by its stops. The card then shows the mode's icon. |
-| `mode`      | string   | **MUST** | `bus`, `tram`, `metro`, `train`, `ferry`, `ship`, `plane` or `other`. A `ferry` carries passengers, a `ship` is any other vessel, such as a cargo ship. Picks the default colour. An unknown mode is shown as `other`.         |
-| `headsign`  | string   | SHOULD   | Where it's heading, as shown on the vehicle, such as `Koskela` or `Helsinki`.                                                                                                                                                  |
-| `scheduled` | ISO 8601 | **MUST** | The timetabled departure time.                                                                                                                                                                                                 |
-| `estimated` | ISO 8601 | **MUST** | The live estimate when there is one, otherwise the same as `scheduled`. The card counts down to this.                                                                                                                          |
-| `realtime`  | boolean  | SHOULD   | Whether `estimated` comes from live data. Missing means `false`. The card marks live times.                                                                                                                                    |
-| `delay`     | integer  | MAY      | Seconds behind the timetable, negative when early. Missing means 0. The card shows the delay in the minutes its clock times show, worked out from `scheduled` and `estimated`, so the two never disagree.                      |
-| `platform`  | string   | MAY      | Track, platform, gate or berth, such as `3`, `B` or `28`.                                                                                                                                                                      |
-| `cancelled` | boolean  | MAY      | The departure is cancelled. Missing means `false`.                                                                                                                                                                             |
-| `arrived`   | boolean  | MAY      | An arrival has come in. Its `estimated` is then when it did, as near as the source knows. Missing means `false`. Only for an arrivals sensor.                                                                                  |
-| `notice`    | string   | MAY      | A short notice in the language the source was configured for, such as the reason for a cancellation, `Rolling stock`.                                                                                                          |
-| `color`     | string   | MAY      | The line's own colour as a CSS hex colour, `#00985f`. Replaces the mode's default colour. The card picks a readable text colour for it.                                                                                        |
+| Field              | Type              | Required | Meaning                                                                                                                                                                                                                        |
+| ------------------ | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`               | string            | **MUST** | Unique within the entity and stable between updates. Prefix it with the kind of identifier, such as `trip:HSL:1055_20261004_Ma_2_1645/2026-10-04` or `train:2026-10-04/45`.                                                    |
+| `line`             | string            | **MUST** | What the line or train is called, short enough for a badge, such as `55`, `IC 45` or `M2`. An empty string when the line has no such name, such as a rural route known only by its stops. The card then shows the mode's icon. |
+| `mode`             | string            | **MUST** | `bus`, `tram`, `metro`, `train`, `ferry`, `ship`, `plane` or `other`. A `ferry` carries passengers, a `ship` is any other vessel, such as a cargo ship. Picks the default colour. An unknown mode is shown as `other`.         |
+| `headsign`         | string            | SHOULD   | Where it's heading, as shown on the vehicle, such as `Koskela` or `Helsinki`.                                                                                                                                                  |
+| `scheduled`        | ISO 8601          | **MUST** | The timetabled departure time.                                                                                                                                                                                                 |
+| `estimated`        | ISO 8601          | **MUST** | The live estimate when there is one, otherwise the same as `scheduled`. The card counts down to this.                                                                                                                          |
+| `realtime`         | boolean           | SHOULD   | Whether `estimated` comes from live data. Missing means `false`. The card marks live times.                                                                                                                                    |
+| `delay`            | integer           | MAY      | Seconds behind the timetable, negative when early. Missing means 0. The card shows the delay in the minutes its clock times show, worked out from `scheduled` and `estimated`, so the two never disagree.                      |
+| `platform`         | string            | MAY      | Track, platform, gate or berth, such as `3`, `B` or `28`.                                                                                                                                                                      |
+| `cancelled`        | boolean           | MAY      | The departure is cancelled. Missing means `false`.                                                                                                                                                                             |
+| `arrived`          | boolean           | MAY      | An arrival has come in. Its `estimated` is then when it did, as near as the source knows. Missing means `false`. Only for an arrivals sensor.                                                                                  |
+| `notice`           | string            | MAY      | A short notice in the language the source was configured for, such as the reason for a cancellation, `Rolling stock`.                                                                                                          |
+| `color`            | string            | MAY      | The line's own colour as a CSS hex colour, `#00985f`. Replaces the mode's default colour. The card picks a readable text colour for it.                                                                                        |
+| `occupancy`        | string or integer | MAY      | The vehicle's current occupancy. Sources may use readable codes such as `FEW_SEATS` or a numeric scale; the card recognizes the TfNSW scale from 0 (empty) to 5 (full) and leaves unknown text readable.                       |
+| `occupancy_detail` | list              | MAY      | Per-carriage occupancy, when the source provides it. Each item has a `carriage` label and an `occupancy` value using the same codes as above.                                                                                  |
 
 Fields the card doesn't know are ignored.
 
@@ -101,6 +103,8 @@ A departure's line has room for little, so the card puts on it only how late or 
 baggage hall, is called its area. Everything else is in the popup that opens when the line is clicked. It has the departure's
 `notice` in full, its `scheduled` and `estimated` times, its `platform` with its name, and that it is cancelled or has
 come in. A departure with a `notice` is marked on its line, so the notice is worth giving only when it says something.
+When `occupancy` is available, the card shows a coloured seat icon beside the departure and includes the status in its
+popup. If `occupancy_detail` is available, the popup also lists the status of each carriage.
 
 ## Arrivals
 
