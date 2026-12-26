@@ -66,6 +66,7 @@ Every option can be set in the card's visual editor, except the three [set in YA
 | `departures`     | number  | How many departures each stop shows, or the whole list with `combine`, the large one, cancelled ones and up to two arrivals that are over included                                                                                                                             | `4`                                       |
 | `destination`    | string  | Where a departure's destination goes. `same_line` keeps the departure to one line, its destination cut short when it doesn't fit. `own_line` puts the destination on a line of its own under the rest, the width of the card ([Sizes](#sizes))                                 | `same_line`                               |
 | `show_cancelled` | boolean | Show cancelled departures, struck through                                                                                                                                                                                                                                      | `true`                                    |
+| `relative_time`  | boolean | Show a relative time in place of each later departure's clock time. Tap a time to switch between relative and clock time. The next-departure countdown uses relative wording; popup details keep exact times                                                                   | `false`                                   |
 | `notices`        | string  | How the stop's own notices, such as track works, are shown. `shown` puts each in full under the stop's name, `button` puts them behind a button at the end of its name, which opens them in a popup, and `hidden` leaves them out                                              | `shown`                                   |
 | `combine`        | boolean | Show every stop's departures and arrivals as one list by time, not a section each                                                                                                                                                                                              | `false`                                   |
 
@@ -89,9 +90,10 @@ These are for a dashboard fitted by hand, such as a wall display. The visual edi
 
 ## What it shows
 
-- **How soon it leaves:** "now" under a minute, minutes under an hour, and the clock time after that. A time that
-  isn't today has its weekday in front ("Mon 06:15"), and one a week or more away its date. The countdown runs on
-  between the sensor's updates, and a departure more than a minute gone is hidden.
+- **How soon it leaves:** "now" under a minute and a countdown for the next departure. Later departures show their
+  clock time, with the weekday or date when needed. Set `relative_time: true` to add a localized phrase such as "in 2 hr"
+  at the right of each later departure. The next-departure countdown uses relative wording too. The countdown runs between
+  sensor updates, and a departure more than a minute gone is hidden. Popup details always keep exact scheduled and estimated times.
 - **Live times:** the large departure has a live icon when it is tracked in real time, and says "On time" when its
   estimate is its timetable time. A departure that is late or early shows its estimate, with the difference in minutes
   at the end of its line.

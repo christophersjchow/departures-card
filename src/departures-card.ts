@@ -168,6 +168,8 @@ export class DeparturesCard extends LitElement {
     @state() private lineFit: LineFit = { rest: "words", label: true };
     /** Compact's subtitle under the destination, as the header row can't fit it beside a long name. */
     @state() private subBelow = false;
+    /** Later departures the user has switched back to clock time while relative times are enabled. */
+    @state() private clockTimes = new Set<string>();
 
     /** The departure whose details are open in the popup, by its key. */
     @state() private open?: string;
@@ -248,6 +250,7 @@ export class DeparturesCard extends LitElement {
         if (full && !validHeight(config, MIN_ROWS)) {
             throw new Error(translate(browserLanguage(), "common.invalid_height").replace("{min}", String(rowsHeight(MIN_ROWS))));
         }
+        this.clockTimes = new Set();
         this.config = { ...config, entities };
     }
 
@@ -401,7 +404,7 @@ export class DeparturesCard extends LitElement {
         // Compact's rows are one column too, so their destinations start together.
         for (const rows of this.renderRoot.querySelectorAll<HTMLElement>(".rows, .c-stops")) {
             for (const [part, property] of [
-                [".time", "--time-width"],
+                [".time, .time-toggle", "--time-width"],
                 [".badge", "--badge-width"],
             ]) {
                 rows.style.removeProperty(property);
@@ -872,13 +875,28 @@ export class DeparturesCard extends LitElement {
     }
 
     /**
-     * A later departure on one line: its time, line and destination, and at its end how late it is and where it
-     * leaves from. One that has come in is dimmed. Whatever else it says is in its popup, which its icon tells of.
+     * A later departure's time, line and destination, and at its end how late it is and where it leaves from. In relative
+     * mode its clock time is a button that switches back and forth. One that has come in is dimmed.
      */
     private row(departure: ShownDeparture, key: string, mixed: boolean): TemplateResult {
         const cancelled = !!departure.cancelled;
         const arrived = !cancelled && !!departure.arrived;
         const beside = this.config?.destination === "own_line";
+        const details = html`
+            ${this.end(departure)} ${this.badge(departure, "small")} ${this.occupancyIndicator(cancelled ? undefined : departure.occupancy)}
+            ${beside ? this.statusIcon(departure, mixed, mixed) : nothing}
+            <span class="headsign" title=${departure.headsign ?? nothing}>${this.destination(departure, mixed, mixed, !beside)}</span>
+        `;
+        if (this.config?.relative_time && !cancelled) {
+            return html`
+                <div class="row toggling-time ${arrived ? "came-in" : ""}">
+                    ${this.timeToggle(departure, key)}
+                    <button class="row-details" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
+                        ${details}
+                    </button>
+                </div>
+            `;
+        }
         return html`
             <button
                 class="row ${cancelled ? "cancelled" : ""} ${arrived ? "came-in" : ""}"
@@ -891,6 +909,28 @@ export class DeparturesCard extends LitElement {
                 <span class="headsign" title=${departure.headsign ?? nothing}>${this.destination(departure, mixed, mixed, !beside)}</span>
             </button>
         `;
+    }
+
+    /** Switch one later departure between its localized relative time and its estimated clock time. */
+    private toggleClockTime(key: string): void {
+        const clockTimes = new Set(this.clockTimes);
+        if (clockTimes.has(key)) {
+            clockTimes.delete(key);
+        } else {
+            clockTimes.add(key);
+        }
+        this.clockTimes = clockTimes;
+    }
+
+    /** A departure's current time and an accessible action to switch between relative and clock time. */
+    private timeToggle(departure: ShownDeparture, key: string, className = "time-toggle"): TemplateResult {
+        const showingClock = this.clockTimes.has(key);
+        const time = showingClock ? this.when(departure.estimated) : this.relativeTime(departure.estimated);
+        const action = this.text(showingClock ? "common.show_relative_time" : "common.show_clock_time");
+        const classes = className === "time-toggle" ? className : `${className} time-toggle`;
+        return html`<button class=${classes} title=${action} aria-label=${`${time}; ${action}`} @click=${() => this.toggleClockTime(key)}>
+            ${time}
+        </button>`;
     }
 
     /**
@@ -1166,13 +1206,32 @@ export class DeparturesCard extends LitElement {
         if (!next || !key) {
             return this.emptyRow(stop, sub);
         }
-        return html`<button class="c-row" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
+        const details = html`
             ${this.badge(next, "large")} ${this.occupancyIndicator(next.occupancy)}
             <span class="c-what">
                 <span class="c-dest" title=${next.headsign ?? nothing}>${next.headsign ?? ""}</span>
                 ${sub ? html`<span class="c-sub" title=${sub}>${sub}</span>` : nothing}
             </span>
             ${this.alert(stop.troubles)}
+        `;
+        if (this.config?.relative_time) {
+            const thenKey = then ? `${stop.keyEntity}#${then.key}` : undefined;
+            return html`
+                <div class="c-row">
+                    <button class="c-row-details" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
+                        ${details}
+                    </button>
+                    <span class="c-when">
+                        ${this.timeToggle(next, key, "c-count")}
+                        <span class="c-then">
+                            ${then ? html`${this.text("common.then")} ${this.timeToggle(then, thenKey!, "c-then-time")}` : nothing}
+                        </span>
+                    </span>
+                </div>
+            `;
+        }
+        return html`<button class="c-row" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
+            ${details}
             <span class="c-when">
                 <span class="c-count">${this.countdown(next)}</span>
                 <span class="c-then">${then ? html`${this.text("common.then")} ${this.when(then.estimated)}` : nothing}</span>
@@ -1219,14 +1278,26 @@ export class DeparturesCard extends LitElement {
                   icon: MODE_ICONS[other.mode] ?? MODE_ICONS.other,
               }))
             : then
-              ? [{ long: `${this.text("common.then")} ${this.whenText(then.estimated)}` }]
+              ? [{ long: `${this.text("common.then")} ${this.countdownText(then)}` }]
               : [];
+        const details = html`
+            ${this.headerIcon(next)}
+            <span class="look-line-main" title=${next.headsign ?? nothing}>${next.headsign ?? ""}</span>
+        `;
+        const rest = lineRest([...alerts, ...occupancyParts, ...parts], this.lineFit);
+        if (this.config?.relative_time) {
+            return html`<ha-card class="line">
+                <div class="l-row look-line ${fit}">
+                    <button class="l-row-details" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
+                        ${details}
+                    </button>
+                    ${this.timeToggle(next, key, "l-count")} ${rest}
+                </div>
+            </ha-card>`;
+        }
         return html`<ha-card class="line">
             <button class="l-row look-line ${fit}" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
-                ${this.headerIcon(next)}
-                <span class="look-line-main" title=${next.headsign ?? nothing}>${next.headsign ?? ""}</span>
-                <span class="l-count">${this.countdownText(next)}</span>
-                ${lineRest([...alerts, ...occupancyParts, ...parts], this.lineFit)}
+                ${details}<span class="l-count">${this.countdownText(next)}</span>${rest}
             </button>
         </ha-card>`;
     }
@@ -1277,6 +1348,9 @@ export class DeparturesCard extends LitElement {
 
     /** How soon a departure leaves: "now", minutes under an hour, otherwise its clock time with its day when not today. */
     private countdown(departure: ShownDeparture): TemplateResult | string {
+        if (this.config?.relative_time) {
+            return this.relativeTime(departure.estimated);
+        }
         const minutes = minutesUntil(departure.estimated, Date.now());
         return minutes === null
             ? this.when(departure.estimated)
@@ -1286,12 +1360,34 @@ export class DeparturesCard extends LitElement {
     }
 
     private countdownText(departure: ShownDeparture): string {
+        if (this.config?.relative_time) {
+            return this.relativeTime(departure.estimated);
+        }
         const minutes = minutesUntil(departure.estimated, Date.now());
         return minutes === null
             ? this.whenText(departure.estimated)
             : minutes < 1
               ? this.text("common.now")
               : `${minutes} ${this.text("common.min")}`;
+    }
+
+    /** A localized, concise time relative to now, using the largest useful unit. */
+    private relativeTime(time: string): string {
+        const seconds = (Date.parse(time) - Date.now()) / 1000;
+        if (!Number.isFinite(seconds)) {
+            return this.whenText(time);
+        }
+        if (Math.abs(seconds) < 60) {
+            return this.text("common.now");
+        }
+
+        const absoluteSeconds = Math.abs(seconds);
+        const unit = absoluteSeconds < 60 * 60 ? "minute" : absoluteSeconds < 24 * 60 * 60 ? "hour" : "day";
+        const divisor = unit === "minute" ? 60 : unit === "hour" ? 60 * 60 : 24 * 60 * 60;
+        return new Intl.RelativeTimeFormat(this.language(), { numeric: "auto", style: "narrow" }).format(
+            Math.trunc(seconds / divisor),
+            unit,
+        );
     }
 
     private whenText(time: string): string {
@@ -1621,6 +1717,19 @@ export class DeparturesCard extends LitElement {
                     cursor: pointer;
                 }
 
+                .row-details,
+                .time-toggle {
+                    margin: 0;
+                    padding: 0;
+                    border: 0;
+                    border-radius: 0;
+                    background: none;
+                    color: inherit;
+                    font: inherit;
+                    text-align: start;
+                    cursor: pointer;
+                }
+
                 /* Under the pointer a line is lit with the same 4 px around its text on every side, so the light reaches into
                    the card's padding at the sides, and stops 2 px short of the row above and below, clear of the divider's
                    label. Keyboard focus rings the same shape. */
@@ -1698,7 +1807,8 @@ export class DeparturesCard extends LitElement {
                     outline: none;
                 }
 
-                :is(.next, .row):focus-visible::before {
+                :is(.next, .row):focus-visible::before,
+                .row:has(> .time-toggle:focus-visible, > .row-details:focus-visible)::before {
                     outline: 2px solid var(--primary-color);
                     outline-offset: -2px;
                 }
@@ -1908,7 +2018,61 @@ export class DeparturesCard extends LitElement {
                     align-self: center;
                 }
 
+                .two-lines .row .relative-time {
+                    grid-area: relative;
+                    align-self: center;
+                }
+
                 .two-lines .row .headsign {
+                    grid-area: headsign;
+                    font-size: 13px;
+                    line-height: 18px;
+                    color: var(--secondary-text-color);
+                }
+
+                .two-lines .row.toggling-time {
+                    grid-template-columns: auto minmax(0, 1fr);
+                    grid-template-areas: "time details";
+                    gap: 0 10px;
+                    padding: 5px 0;
+                }
+
+                .two-lines .row.toggling-time .time-toggle {
+                    grid-area: time;
+                    align-self: center;
+                }
+
+                .two-lines .row.toggling-time .row-details {
+                    grid-area: details;
+                    width: 100%;
+                    display: grid;
+                    grid-template-columns: auto auto minmax(0, 1fr) auto;
+                    grid-template-areas: "badge occupancy icon end" "headsign headsign headsign headsign";
+                    gap: 0 10px;
+                    align-items: center;
+                }
+
+                .two-lines .row.toggling-time .row-details > .badge {
+                    grid-area: badge;
+                    justify-self: start;
+                }
+
+                .two-lines .row.toggling-time .row-details > .occupancy-indicator {
+                    grid-area: occupancy;
+                    align-self: center;
+                }
+
+                .two-lines .row.toggling-time .row-details > .direction {
+                    grid-area: icon;
+                    align-self: center;
+                }
+
+                .two-lines .row.toggling-time .row-details > .end {
+                    grid-area: end;
+                    align-self: center;
+                }
+
+                .two-lines .row.toggling-time .row-details > .headsign {
                     grid-area: headsign;
                     font-size: 13px;
                     line-height: 18px;
@@ -2045,15 +2209,36 @@ export class DeparturesCard extends LitElement {
                     order: 1;
                 }
 
+                .row .relative-time {
+                    order: 2;
+                    flex: none;
+                    color: var(--secondary-text-color);
+                    font-size: 12px;
+                    font-weight: var(--ha-font-weight-bold, 700);
+                    line-height: 16px;
+                    text-align: end;
+                    white-space: nowrap;
+                }
+
                 /* As wide as the widest time in its list, its day included, which alignBadges measures, so the widest starts at
                    the card's edge as the next departure's badge does. Ending at the column's end, so every time is as far from
                    its line and the clock times line up, with a day standing out in front. */
-                .time {
+                .time,
+                .time-toggle {
                     flex: none;
                     min-width: var(--time-width, 0);
                     text-align: end;
                     font-weight: var(--ha-font-weight-bold, 700);
                     white-space: nowrap;
+                    font-variant-numeric: proportional-nums;
+                }
+
+                .row-details {
+                    flex: 1 1 auto;
+                    min-width: 0;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
                 }
 
                 /* The day in front of a time that isn't today: quieter than the time, but there. Its own line height, so the
@@ -2237,7 +2422,8 @@ export class DeparturesCard extends LitElement {
                 .row.cancelled .headsign,
                 .row.cancelled .time,
                 .row.came-in .headsign,
-                .row.came-in .time {
+                .row.came-in .time,
+                .row.came-in .time-toggle {
                     color: var(--secondary-text-color);
                 }
 

@@ -25,6 +25,7 @@ const DEFAULTS: Record<string, unknown> = {
     icon_mode: ICON_MODES[0],
     departures: DEFAULT_DEPARTURES,
     show_cancelled: true,
+    relative_time: false,
     notices: "shown",
     destination: "same_line",
     combine: false,
@@ -75,6 +76,7 @@ function optionsSchema(text: (key: string) => string, layout: Layout) {
         { name: "departures", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } },
         dropdown("destination", DESTINATIONS, text),
         { name: "show_cancelled", selector: { boolean: {} } },
+        { name: "relative_time", selector: { boolean: {} } },
         dropdown("notices", NOTICE_MODES, text),
         { name: "combine", selector: { boolean: {} } },
     ];

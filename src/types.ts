@@ -29,6 +29,8 @@ export interface DeparturesCardConfig extends LovelaceCardConfig, SizeConfig {
     departures?: number;
     /** Cancelled departures stay in the list, struck through, unless this is false. */
     show_cancelled?: boolean;
+    /** Show later departures as relative times in place of clock times, with a tap to switch; countdowns use relative wording too. */
+    relative_time?: boolean;
     /** The stop's notices, such as track works: in full under its name, behind a button at its end, or not at all. */
     notices?: NoticeMode;
     /** The whole card, its stops' next departures a row each, or a single row with the soonest departure. */
