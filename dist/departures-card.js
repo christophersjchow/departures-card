@@ -2877,7 +2877,7 @@ var DeparturesCard = class extends i4 {
                     >
                     <span class="meta"
                         >${beside ? this.statusIcon(departure, true, mixed) : A}${this.live(departure)}${this.occupancyIndicator(
-      departure.occupancy,
+      departure,
       true
     )}${this.end(departure, true)}</span
                     >
