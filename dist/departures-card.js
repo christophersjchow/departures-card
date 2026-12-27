@@ -2008,12 +2008,34 @@ function lineRest(parts, fit) {
                               aria-label=${part.title ?? part.long ?? ""}
                               >${part.iconGroup?.length ? b2`<span class="look-rest-icon-group" aria-hidden="true">
                                   ${part.iconGroup.map(({ icon, tone }) => b2`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon}></ha-icon>`)}
-                              </span>` : b2`<ha-icon icon=${part.icon!}></ha-icon>`}${part.short ?? A}</span
+                              </span>` : b2`<ha-icon icon=${part.icon}></ha-icon>`}${part.short ?? A}</span
                           >` : icon(part))}
         </span>
     </span>`;
 }
-/** Nothing has been chosen in the card's settings yet. */
+var SLACK_PX = 0.01;
+var LABEL_ROOM_PX = 24;
+function measureLine(root, drawn) {
+  const cut = (part) => !!part && part.scrollWidth > part.clientWidth + SLACK_PX;
+  const empty = (part) => !part || !part.textContent?.trim() && !part.childElementCount;
+  const main = root.querySelector(".look-line-main");
+  const text = root.querySelector(".look-line-label");
+  let label = true;
+  if (text && main) {
+    if (drawn.label) {
+      label = !cut(main);
+    } else {
+      const free = root.querySelector(".look-line-rest")?.clientWidth ?? 0;
+      label = !cut(main) && free >= text.offsetWidth + LABEL_ROOM_PX;
+    }
+  }
+  const long = root.querySelector(".look-rest-long");
+  const short = root.querySelector(".look-rest-short");
+  const rest = empty(long) || !cut(long) ? "words" : !empty(short) && !cut(short) ? "icons" : "none";
+  return { rest, label };
+}
+var PROBLEM_ICONS = {
+  /** Nothing has been chosen in the card's settings yet. */
   setup: "mdi:cog-outline",
   /** What is chosen doesn't exist, or the card can't draw it. */
   missing: "mdi:help-circle-outline",
