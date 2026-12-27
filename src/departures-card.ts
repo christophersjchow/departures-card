@@ -1435,12 +1435,12 @@ export class DeparturesCard extends LitElement {
         </span>`;
     }
 
-    private isRailMode(mode: string): boolean {
-        return ["train", "metro"].includes(mode.trim().toLowerCase());
+    private isRailMode(mode: string | null | undefined): boolean {
+        return typeof mode === "string" && ["train", "metro"].includes(mode.trim().toLowerCase());
     }
 
-    private isFerryMode(mode: string): boolean {
-        return ["ferry", "ship"].includes(mode.trim().toLowerCase());
+    private isFerryMode(mode: string | null | undefined): boolean {
+        return typeof mode === "string" && ["ferry", "ship"].includes(mode.trim().toLowerCase());
     }
 
     private occupancyDetailsName(mode: string): string {

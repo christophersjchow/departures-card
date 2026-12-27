@@ -3341,10 +3341,10 @@ ${trouble.ids.join(", ")}`;
         </span>`;
   }
   isRailMode(mode) {
-    return ["train", "metro"].includes(mode.trim().toLowerCase());
+    return typeof mode === "string" && ["train", "metro"].includes(mode.trim().toLowerCase());
   }
   isFerryMode(mode) {
-    return ["ferry", "ship"].includes(mode.trim().toLowerCase());
+    return typeof mode === "string" && ["ferry", "ship"].includes(mode.trim().toLowerCase());
   }
   occupancyDetailsName(mode) {
     return this.isRailMode(mode) ? "common.carriages" : this.isFerryMode(mode) ? "common.decks" : "common.sections";
