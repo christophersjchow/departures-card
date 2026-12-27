@@ -59,7 +59,11 @@
         "occupancy_crowded": "Erittäin täynnä",
         "occupancy_full": "Täynnä",
         "occupancy_not_accepting": "Ei ota matkustajia",
-        "occupancy_unknown": "Ei tietoa matkustajamäärästä"
+        "occupancy_unknown": "Ei tietoa matkustajamäärästä",
+        "decks": "Kannet",
+        "deck": "Kansi",
+        "sections": "Osat",
+        "section": "Osa"
     },
     "editor": {
         "layout": "Asettelu",

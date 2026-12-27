@@ -81,7 +81,9 @@ that changes on its own, such as "in 4 min".
 | `notice`           | string            | MAY      | A short notice in the language the source was configured for, such as the reason for a cancellation, `Rolling stock`.                                                                                                          |
 | `color`            | string            | MAY      | The line's own colour as a CSS hex colour, `#00985f`. Replaces the mode's default colour. The card picks a readable text colour for it.                                                                                        |
 | `occupancy`        | string or integer | MAY      | The vehicle's current occupancy. Sources may use readable codes such as `FEW_SEATS` or a numeric scale; the card recognizes the TfNSW scale from 0 (empty) to 5 (full) and leaves unknown text readable.                       |
-| `occupancy_detail` | list              | MAY      | Per-carriage occupancy, when the source provides it. Each item has a `carriage` label and an `occupancy` value using the same codes as above.                                                                                  |
+| `occupancy_detail` | list              | MAY      | Named section occupancy, such as train carriages or ferry decks. Each item has a `carriage`, `name`, `label`, `deck` or `position_in_consist` label and an `occupancy` value using the same codes as above.                                   |
+
+Train and metro departures show per-carriage icons when section data is available. Other modes use the caller's names in a sections list; ferries and ships label these as decks. Overall occupancy uses one, two or three person icons, colored green, orange or red for available, limited or full service.
 
 Fields the card doesn't know are ignored.
 

@@ -59,7 +59,11 @@
         "occupancy_crowded": "Very crowded",
         "occupancy_full": "Full",
         "occupancy_not_accepting": "No boarding",
-        "occupancy_unknown": "Occupancy unavailable"
+        "occupancy_unknown": "Occupancy unavailable",
+        "decks": "Decks",
+        "deck": "Deck",
+        "sections": "Sections",
+        "section": "Section"
     },
     "editor": {
         "layout": "Layout",

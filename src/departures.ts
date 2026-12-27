@@ -120,7 +120,7 @@ export function occupancyInfo(value: unknown): OccupancyInfo | undefined {
     };
 }
 
-/** Valid per-carriage values, preserving the source order and skipping malformed entries. */
+/** Valid named occupancy details, preserving source order and skipping malformed entries. */
 export function carriageOccupancies(value: unknown): CarriageOccupancyInfo[] {
     if (!Array.isArray(value)) {
         return [];
@@ -134,7 +134,7 @@ export function carriageOccupancies(value: unknown): CarriageOccupancyInfo[] {
         if (!occupancy) {
             return [];
         }
-        const id = carriage.carriage ?? carriage.name ?? carriage.position_in_consist;
+        const id = carriage.carriage ?? carriage.name ?? carriage.label ?? carriage.deck ?? carriage.position_in_consist;
         const label = typeof id === "string" && id.trim() ? id.trim() : typeof id === "number" ? String(id) : String(index + 1);
         return [{ carriage: label, occupancy }];
     });
