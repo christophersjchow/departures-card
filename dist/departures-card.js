@@ -1,4 +1,4 @@
-/*! departures-card 3.0.0 | MIT License */
+/*! departures-card 3.1.0 | MIT License */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __decorateClass = (decorators, target, key, kind) => {
@@ -711,7 +711,7 @@ var c4 = e5(class extends i5 {
 });
 
 // src/const.ts
-var CARD_VERSION = "3.0.0";
+var CARD_VERSION = "3.1.0";
 var DEPARTURES_VERSION = 2;
 var DEFAULT_DEPARTURES = 4;
 var GONE_AFTER_MS = 6e4;
@@ -748,6 +748,7 @@ var LAYOUTS = ["full", "compact", "line"];
 var DESTINATIONS = ["same_line", "own_line"];
 var NOTICE_MODES = ["shown", "button", "hidden"];
 var DEFAULT_TIME_DISPLAYS = ["clock", "relative"];
+var TRIP_LOCATIONS = ["destination", "origin"];
 var OCCUPANCY_LEVELS = ["empty", "low", "moderate", "high", "very_high", "full", "unknown"];
 
 // src/departures.ts
@@ -923,6 +924,7 @@ var en_default = {
     removed_options: "These options are no longer in use, {options}. Remove them. The README's section on upgrading tells more.",
     invalid_layout: "Invalid layout. It must be full, compact or line.",
     invalid_destination: "Invalid destination. It must be same_line or own_line.",
+    invalid_trip_location: "Invalid trip_location. It must be destination or origin.",
     invalid_notices: "Invalid notices. It must be shown, button or hidden.",
     invalid_time_display: "Invalid default_time_display. It must be clock or relative.",
     invalid_rows: "Invalid rows. It must be a whole number of at least {min}.",
@@ -1004,6 +1006,10 @@ var en_default = {
     default_time_display_helper: "Choose the starting format for departure times. Tap any departure time to switch all departure times and countdowns on the card between clock and relative time. Popup details always show exact times.",
     default_time_display_clock: "Clock time",
     default_time_display_relative: "Relative time",
+    trip_location: "Trip location",
+    trip_location_helper: "Choose whether each trip shows where it starts or where it is heading. If the source has no origin, the destination is shown.",
+    trip_location_destination: "Destination",
+    trip_location_origin: "Origin",
     notices: "Notices",
     notices_helper: "Track works and other notices for the whole stop",
     notices_shown: "In full under the stop's name",
@@ -1031,6 +1037,7 @@ var fi_default = {
     removed_options: "N\xE4m\xE4 asetukset eiv\xE4t ole en\xE4\xE4 k\xE4yt\xF6ss\xE4, {options}. Poista ne. README kertoo lis\xE4\xE4 p\xE4ivitt\xE4misest\xE4.",
     invalid_layout: "Virheellinen asettelu (layout). Sen on oltava full, compact tai line.",
     invalid_destination: "Virheellinen m\xE4\xE4r\xE4np\xE4\xE4n paikka (destination). Sen on oltava same_line tai own_line.",
+    invalid_trip_location: "Virheellinen matkan sijainti (trip_location). Sen on oltava destination tai origin.",
     invalid_notices: "Virheellinen tiedotteiden n\xE4ytt\xF6tapa (notices). Sen on oltava shown, button tai hidden.",
     invalid_time_display: "Virheellinen oletusaikan\xE4ytt\xF6 (default_time_display). Sen on oltava clock tai relative.",
     invalid_rows: "Virheellinen rivim\xE4\xE4r\xE4 (rows). Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n {min}.",
@@ -1112,6 +1119,10 @@ var fi_default = {
     default_time_display_helper: "Valitse l\xE4ht\xF6aikojen alkuper\xE4inen n\xE4ytt\xF6muoto. Napauta mit\xE4 tahansa l\xE4ht\xF6aikaa, niin kaikki kortin l\xE4ht\xF6ajat ja l\xE4ht\xF6laskennat vaihtuvat kellonajan ja suhteellisen ajan v\xE4lill\xE4. Ponnahdusikkunassa n\xE4ytet\xE4\xE4n aina tarkat ajat.",
     default_time_display_clock: "Kellonaika",
     default_time_display_relative: "Suhteellinen aika",
+    trip_location: "N\xE4ytett\xE4v\xE4 matkan pys\xE4kki",
+    trip_location_helper: "Valitse, n\xE4ytet\xE4\xE4nk\xF6 matkan alku vai m\xE4\xE4r\xE4np\xE4\xE4. Jos l\xE4hde ei ilmoita alkupys\xE4kki\xE4, n\xE4ytet\xE4\xE4n m\xE4\xE4r\xE4np\xE4\xE4.",
+    trip_location_destination: "M\xE4\xE4r\xE4np\xE4\xE4",
+    trip_location_origin: "Alkupys\xE4kki",
     notices: "Tiedotteet",
     notices_helper: "Rataty\xF6t ja muut koko pys\xE4kki\xE4 koskevat tiedotteet",
     notices_shown: "Kokonaan pys\xE4kin nimen alla",
@@ -1167,6 +1178,7 @@ var DEFAULTS = {
   departures: DEFAULT_DEPARTURES,
   show_cancelled: true,
   default_time_display: "clock",
+  trip_location: "destination",
   notices: "shown",
   destination: "same_line",
   combine: false
@@ -1204,6 +1216,7 @@ function optionsSchema(text, layout) {
   const schema = [
     { name: "departures", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } },
     dropdown("destination", DESTINATIONS, text),
+    dropdown("trip_location", TRIP_LOCATIONS, text),
     { name: "show_cancelled", selector: { boolean: {} } },
     dropdown("default_time_display", DEFAULT_TIME_DISPLAYS, text),
     dropdown("notices", NOTICE_MODES, text),
@@ -2327,6 +2340,9 @@ var DeparturesCard = class extends i4 {
     if (config.destination != null && !DESTINATIONS.includes(config.destination)) {
       throw new Error(translate(browserLanguage(), "common.invalid_destination"));
     }
+    if (config.trip_location != null && !TRIP_LOCATIONS.includes(config.trip_location)) {
+      throw new Error(translate(browserLanguage(), "common.invalid_trip_location"));
+    }
     if (config.notices != null && !NOTICE_MODES.includes(config.notices)) {
       throw new Error(translate(browserLanguage(), "common.invalid_notices"));
     }
@@ -2642,7 +2658,7 @@ var DeparturesCard = class extends i4 {
     }
     const attribution = this.attributionOf(entity);
     const notices = this.noticesOf([entity]);
-    const departures = shownDepartures(section.entity, entity, false);
+    const departures = this.departuresToShow(section.entity, entity, false);
     return {
       ...stop,
       notices,
@@ -2653,6 +2669,17 @@ var DeparturesCard = class extends i4 {
       broken: false,
       body: () => this.list([entity], notices, departures, () => attribution, arrivals)
     };
+  }
+  /** Use the configured point on the trip as the card's displayed location. */
+  departuresToShow(entityId, entity, withEntity) {
+    const departures = shownDepartures(entityId, entity, withEntity);
+    if (this.config?.trip_location !== "origin") {
+      return departures;
+    }
+    return departures.map((departure) => ({
+      ...departure,
+      headsign: departure.origin?.trim() ? departure.origin : departure.headsign
+    }));
   }
   /** A stop's notices, each once, unless they are hidden. */
   noticesOf(entities) {
@@ -2704,7 +2731,7 @@ var DeparturesCard = class extends i4 {
     }
     const attributions = /* @__PURE__ */ new Map();
     const departures = shown.flatMap(({ section, entity }) => {
-      const list = shownDepartures(section.entity, entity, true);
+      const list = this.departuresToShow(section.entity, entity, true);
       list.forEach((departure) => attributions.set(departure.key, this.attributionOf(entity)));
       return list;
     });

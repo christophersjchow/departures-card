@@ -65,6 +65,7 @@ Every option can be set in the card's visual editor, except the three [set in YA
 | `icon`                 | string  | An icon of your own, such as `mdi:bus`, with `icon_mode: custom`                                                                                                                                                                                                               |                                           |
 | `departures`           | number  | How many departures each stop shows, or the whole list with `combine`, the large one, cancelled ones and up to two arrivals that are over included                                                                                                                             | `4`                                       |
 | `destination`          | string  | Where a departure's destination goes. `same_line` keeps the departure to one line, its destination cut short when it doesn't fit. `own_line` puts the destination on a line of its own under the rest, the width of the card ([Sizes](#sizes))                                 | `same_line`                               |
+| `trip_location`        | string  | Which point to show for each trip: `destination` shows its headsign; `origin` shows the trip's first stop when the source provides it, falling back to the headsign otherwise                                                                                                  | `destination`                             |
 | `show_cancelled`       | boolean | Show cancelled departures, struck through                                                                                                                                                                                                                                      | `true`                                    |
 | `default_time_display` | string  | Starting format for all departure times: `clock` or `relative`. Tap any departure time to switch every departure time and countdown on the card between the two formats. Popup details always show exact times                                                                 | `clock`                                   |
 | `notices`              | string  | How the stop's own notices, such as track works, are shown. `shown` puts each in full under the stop's name, `button` puts them behind a button at the end of its name, which opens them in a popup, and `hidden` leaves them out                                              | `shown`                                   |
@@ -316,6 +317,9 @@ Nothing needs changing in the card's configuration. Three things look different:
 ## Data
 
 The departures come from the sensors the card is given. The card itself fetches nothing.
+
+Set `trip_location: origin` when you want the trips' start stops in the rows and popups. The source should include an
+`origin` for each trip; when it does not, the card keeps showing that trip's `headsign`.
 
 The [departures format](docs/departures-format.md) describes the sensor the card reads, with its attributes,
 each departure's fields, how the card shows them, and the rules for sources. An integration that writes it gets the card

@@ -87,6 +87,49 @@ describe("departures-card", () => {
         expect(root.querySelector("ha-card .attribution")).toBeNull();
     });
 
+    it.each(["full", "compact", "line"] as const)("shows a trip's origin in the %s layout and its popup", async (layout) => {
+        const element = await card(
+            hass({
+                "sensor.kauppatori": [
+                    departure("a", 5, { origin: "Epping Station", headsign: "Parramatta Station" }),
+                    departure("b", 12, { headsign: "Chatswood Station" }),
+                ],
+            }),
+            { layout, trip_location: "origin" },
+        );
+        const root = element.shadowRoot!;
+        const display = layout === "full" ? ".next .headsign" : layout === "compact" ? ".c-dest" : ".look-line-main";
+        const popupButton = layout === "full" ? ".next" : layout === "compact" ? ".c-row-details" : ".l-row-details";
+
+        expect(text(root.querySelector(display))).toBe("Epping Station");
+        if (layout === "full") {
+            expect(text(root.querySelector(".rows .headsign"))).toBe("Chatswood Station");
+        }
+        root.querySelector<HTMLElement>(popupButton)!.click();
+        await element.updateComplete;
+        expect(text(root.querySelector(".details-title .headsign"))).toBe("Epping Station");
+    });
+
+    it("shows a trip's origin in the combined timeline and its popup", async () => {
+        const element = await card(
+            hass({
+                "sensor.kauppatori": [departure("a", 5, { origin: "Epping Station", headsign: "Parramatta Station" })],
+                "sensor.other": [departure("b", 12, { origin: "Central Station", headsign: "Chatswood Station" })],
+            }),
+            {
+                combine: true,
+                entities: ["sensor.kauppatori", "sensor.other"],
+                trip_location: "origin",
+            },
+        );
+        const root = element.shadowRoot!;
+
+        expect(text(root.querySelector(".next .headsign"))).toBe("Epping Station");
+        root.querySelector<HTMLElement>(".next")!.click();
+        await element.updateComplete;
+        expect(text(root.querySelector(".details-title .headsign"))).toBe("Epping Station");
+    });
+
     // The stop's name as the title is text only, while a stop's heading under a title opens its sensor.
     it.each<[string, Partial<DeparturesCardConfig>, string | undefined, string | undefined, string[]]>([
         ["one stop left untitled has its name as the title, and its subtitle beside it", {}, "Kauppatori", "keskustaan", []],
@@ -662,12 +705,15 @@ describe("departures-card", () => {
         expect(() => element.setConfig(config({ destination: "full" }))).toThrow(
             translate(browserLanguage(), "common.invalid_destination"),
         );
+        expect(() => element.setConfig(config({ trip_location: "start" }))).toThrow(
+            translate(browserLanguage(), "common.invalid_trip_location"),
+        );
         expect(() => element.setConfig(config({ notices: true }))).toThrow(translate(browserLanguage(), "common.invalid_notices"));
         expect(() => element.setConfig(config({ title: 5 }))).toThrow(translate(browserLanguage(), "common.invalid_title"));
         expect(() => element.setConfig(config({ icon: 5 }))).toThrow(translate(browserLanguage(), "common.invalid_icon"));
         expect(() => element.setConfig(config({ icon_mode: "own" }))).toThrow(translate(browserLanguage(), "common.invalid_icon_mode"));
         // Left empty in YAML, each is its default.
-        expect(() => element.setConfig(config({ destination: null, notices: null, icon_mode: null }))).not.toThrow();
+        expect(() => element.setConfig(config({ destination: null, trip_location: null, notices: null, icon_mode: null }))).not.toThrow();
     });
 
     it("names every option 3.0.0 took away that a configuration still has, the card's own after the shared ones", () => {
@@ -950,11 +996,12 @@ describe("the editor", () => {
     });
 
     it("shows an option left empty in YAML as its default, and a set one as it is", () => {
-        const empty = { departures: null, destination: null, show_cancelled: null, notices: null, combine: null };
+        const empty = { departures: null, destination: null, trip_location: null, show_cancelled: null, notices: null, combine: null };
         const data = formData({ type: "custom:departures-card", entities: ["sensor.a"], ...empty } as never);
-        expect([data.departures, data.destination, data.show_cancelled, data.notices, data.combine]).toEqual([
+        expect([data.departures, data.destination, data.trip_location, data.show_cancelled, data.notices, data.combine]).toEqual([
             4,
             "same_line",
+            "destination",
             true,
             "shown",
             false,
@@ -964,10 +1011,17 @@ describe("the editor", () => {
             entities: ["sensor.a"],
             departures: 7,
             destination: "own_line",
+            trip_location: "origin",
             notices: "button",
             show_cancelled: false,
         });
-        expect([set.departures, set.destination, set.notices, set.show_cancelled]).toEqual([7, "own_line", "button", false]);
+        expect([set.departures, set.destination, set.trip_location, set.notices, set.show_cancelled]).toEqual([
+            7,
+            "own_line",
+            "origin",
+            "button",
+            false,
+        ]);
     });
 
     it("takes one sensor written without a list, as the card does", () => {
@@ -995,6 +1049,7 @@ describe("the editor", () => {
                 departures: 6,
                 combine: true,
                 destination: "same_line",
+                trip_location: "origin",
                 notices: "button",
                 show_cancelled: null,
                 rows: 6,
@@ -1006,6 +1061,7 @@ describe("the editor", () => {
             title: "Bussit",
             departures: 6,
             combine: true,
+            trip_location: "origin",
             notices: "button",
             // The YAML-only options are kept as they are.
             rows: 6,

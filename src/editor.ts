@@ -13,7 +13,7 @@ import { departuresSensors, sectionsOf } from "./departures";
 import { dropdown, editorHelperStyle, helperOf, layoutField } from "./editor-parts";
 import type { HomeAssistant } from "./hass";
 import { browserLanguage, translate } from "./localize/localize";
-import { DEFAULT_TIME_DISPLAYS, DESTINATIONS, ICON_MODES, LAYOUTS, NOTICE_MODES, iconModeOf } from "./types";
+import { DEFAULT_TIME_DISPLAYS, DESTINATIONS, ICON_MODES, LAYOUTS, NOTICE_MODES, TRIP_LOCATIONS, iconModeOf } from "./types";
 import type { DeparturesCardConfig, Layout, SectionConfig } from "./types";
 
 interface SchemaEntry {
@@ -26,6 +26,7 @@ const DEFAULTS: Record<string, unknown> = {
     departures: DEFAULT_DEPARTURES,
     show_cancelled: true,
     default_time_display: "clock",
+    trip_location: "destination",
     notices: "shown",
     destination: "same_line",
     combine: false,
@@ -75,6 +76,7 @@ function optionsSchema(text: (key: string) => string, layout: Layout) {
     const schema: Record<string, unknown>[] = [
         { name: "departures", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } },
         dropdown("destination", DESTINATIONS, text),
+        dropdown("trip_location", TRIP_LOCATIONS, text),
         { name: "show_cancelled", selector: { boolean: {} } },
         dropdown("default_time_display", DEFAULT_TIME_DISPLAYS, text),
         dropdown("notices", NOTICE_MODES, text),

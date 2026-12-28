@@ -31,6 +31,8 @@ export interface DeparturesCardConfig extends LovelaceCardConfig, SizeConfig {
     show_cancelled?: boolean;
     /** Which time display a tap-to-switch time starts with. */
     default_time_display?: DefaultTimeDisplay;
+    /** Which point in the trip to show: where it starts or where it heads. */
+    trip_location?: TripLocation;
     /** The stop's notices, such as track works: in full under its name, behind a button at its end, or not at all. */
     notices?: NoticeMode;
     /** The whole card, its stops' next departures a row each, or a single row with the soonest departure. */
@@ -54,6 +56,9 @@ export type NoticeMode = (typeof NOTICE_MODES)[number];
 
 export const DEFAULT_TIME_DISPLAYS = ["clock", "relative"] as const;
 export type DefaultTimeDisplay = (typeof DEFAULT_TIME_DISPLAYS)[number];
+
+export const TRIP_LOCATIONS = ["destination", "origin"] as const;
+export type TripLocation = (typeof TRIP_LOCATIONS)[number];
 
 /** Which way a sensor's list goes. A sensor that doesn't say is departures. */
 export type Direction = "departures" | "arrivals";
@@ -81,6 +86,7 @@ export interface Departure {
     id: string;
     line: string;
     mode: string;
+    origin?: string | null;
     headsign?: string | null;
     scheduled: string;
     estimated: string;

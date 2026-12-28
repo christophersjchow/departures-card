@@ -37,7 +37,7 @@ import { MIN_COLUMNS, compactRows, layoutStyles, rowsPx, soonest } from "./layou
 import { idsInfo, lineRest, lookHeader, lookLine, lookMessage, lookScroll, markBar, measureLine, nothingToShow, problem } from "./look";
 import type { LineFit, LinePart } from "./look";
 import { browserLanguage, translate } from "./localize/localize";
-import { DEFAULT_TIME_DISPLAYS, DESTINATIONS, ICON_MODES, LAYOUTS, NOTICE_MODES, iconModeOf } from "./types";
+import { DEFAULT_TIME_DISPLAYS, DESTINATIONS, ICON_MODES, LAYOUTS, NOTICE_MODES, TRIP_LOCATIONS, iconModeOf } from "./types";
 import type { Departure, DeparturesCardConfig, Layout, NoticeMode, SectionConfig, ShownDeparture } from "./types";
 
 /**
@@ -241,6 +241,9 @@ export class DeparturesCard extends LitElement {
         }
         if (config.destination != null && !DESTINATIONS.includes(config.destination)) {
             throw new Error(translate(browserLanguage(), "common.invalid_destination"));
+        }
+        if (config.trip_location != null && !TRIP_LOCATIONS.includes(config.trip_location)) {
+            throw new Error(translate(browserLanguage(), "common.invalid_trip_location"));
         }
         if (config.notices != null && !NOTICE_MODES.includes(config.notices)) {
             throw new Error(translate(browserLanguage(), "common.invalid_notices"));
@@ -612,7 +615,7 @@ export class DeparturesCard extends LitElement {
         }
         const attribution = this.attributionOf(entity);
         const notices = this.noticesOf([entity]);
-        const departures = shownDepartures(section.entity, entity, false);
+        const departures = this.departuresToShow(section.entity, entity, false);
         return {
             ...stop,
             notices,
@@ -623,6 +626,18 @@ export class DeparturesCard extends LitElement {
             broken: false,
             body: () => this.list([entity], notices, departures, () => attribution, arrivals),
         };
+    }
+
+    /** Use the configured point on the trip as the card's displayed location. */
+    private departuresToShow(entityId: string, entity: HassEntity, withEntity: boolean): ShownDeparture[] {
+        const departures = shownDepartures(entityId, entity, withEntity);
+        if (this.config?.trip_location !== "origin") {
+            return departures;
+        }
+        return departures.map((departure) => ({
+            ...departure,
+            headsign: departure.origin?.trim() ? departure.origin : departure.headsign,
+        }));
     }
 
     /** A stop's notices, each once, unless they are hidden. */
@@ -677,7 +692,7 @@ export class DeparturesCard extends LitElement {
         }
         const attributions = new Map<string, string | undefined>();
         const departures = shown.flatMap(({ section, entity }) => {
-            const list = shownDepartures(section.entity, entity, true);
+            const list = this.departuresToShow(section.entity, entity, true);
             list.forEach((departure) => attributions.set(departure.key, this.attributionOf(entity)));
             return list;
         });
