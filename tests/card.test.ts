@@ -1183,6 +1183,31 @@ describe("a departure's popup", () => {
         expect(text(group.querySelector(".occupancy-segment-name"))).toBe("Forward cabin");
     });
 
+    it.each([
+        ["low", "Low"],
+        ["moderate", "Moderate"],
+        ["high", "High"],
+        ["very_high", "Very high"],
+    ] as const)("shortens %s occupancy in the subtitle and keeps its accessible label", async (occupancy, shortLabel) => {
+        const state = hass({ "sensor.kauppatori": [departure("a", 4, { occupancy })] });
+        state.locale = { ...state.locale!, language: "en" };
+        const element = await card(state, {});
+        const indicator = element.shadowRoot!.querySelector<HTMLElement>(".next .occupancy-indicator")!;
+
+        expect(text(indicator.querySelector(".occupancy-label"))).toBe(shortLabel);
+        expect(indicator.getAttribute("title")).toBe(`${shortLabel} occupancy`);
+        expect(indicator.getAttribute("aria-label")).toBe(`${shortLabel} occupancy`);
+    });
+
+    it("keeps the full occupancy label in the departure popup", async () => {
+        const state = hass({ "sensor.kauppatori": [departure("a", 4, { occupancy: "moderate" })] });
+        state.locale = { ...state.locale!, language: "en" };
+        const element = await card(state, {});
+        const popup = await open(element, ".next");
+
+        expect(text(popup.querySelector("dd .occupancy-label"))).toBe("Moderate occupancy");
+    });
+
     it("shows one coloured train icon per carriage and omits the aggregate people icons", async () => {
         const carriages = Array.from({ length: 8 }, (_, index) => ({
             id: String(index + 1),

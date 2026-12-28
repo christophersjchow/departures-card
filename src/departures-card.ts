@@ -885,6 +885,7 @@ export class DeparturesCard extends LitElement {
                         >${beside ? this.statusIcon(departure, true, mixed) : nothing}${this.live(departure)}${this.occupancyIndicator(
                             departure,
                             true,
+                            true,
                         )}${this.end(departure, true)}</span
                     >
                 </span>
@@ -1508,14 +1509,15 @@ export class DeparturesCard extends LitElement {
     }
 
     /** The account icons and, where there is room, the readable status. */
-    private occupancyDisplay(occupancy: OccupancyInfo, showLabel: boolean): TemplateResult {
+    private occupancyDisplay(occupancy: OccupancyInfo, showLabel: boolean, shortLabel = false): TemplateResult {
         const label = this.occupancyLabel(occupancy);
+        const displayLabel = shortLabel && occupancy.shortTranslationKey ? this.text(occupancy.shortTranslationKey) : label;
         return html`<span class="occupancy-indicator" title=${label} aria-label=${label}>
-            ${this.occupancyIcons(occupancy)} ${showLabel ? html`<span class="occupancy-label">${label}</span>` : nothing}
+            ${this.occupancyIcons(occupancy)} ${showLabel ? html`<span class="occupancy-label">${displayLabel}</span>` : nothing}
         </span>`;
     }
 
-    private occupancyIndicator(departure: ShownDeparture, showLabel = false): TemplateResult | typeof nothing {
+    private occupancyIndicator(departure: ShownDeparture, showLabel = false, shortLabel = false): TemplateResult | typeof nothing {
         if (departure.cancelled) {
             return nothing;
         }
@@ -1527,7 +1529,7 @@ export class DeparturesCard extends LitElement {
             </span>`;
         }
         const occupancy = occupancyInfo(departure.occupancy);
-        return occupancy ? this.occupancyDisplay(occupancy, showLabel) : nothing;
+        return occupancy ? this.occupancyDisplay(occupancy, showLabel, shortLabel) : nothing;
     }
 
     private delay(minutes: number): TemplateResult | typeof nothing {

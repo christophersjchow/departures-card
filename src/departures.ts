@@ -53,6 +53,8 @@ export type OccupancyTone = "available" | "few" | "standing" | "full" | "unknown
 export interface OccupancyInfo {
     /** A translated card string for one normalized occupancy level. */
     translationKey: string;
+    /** A shorter translation for the next departure's subtitle, where the card already shows an occupancy icon. */
+    shortTranslationKey?: string;
     tone: OccupancyTone;
 }
 
@@ -63,10 +65,14 @@ export interface CarriageOccupancyInfo {
 
 const OCCUPANCY_INFO: Record<OccupancyLevel, OccupancyInfo> = {
     empty: { translationKey: "common.occupancy_empty", tone: "available" },
-    low: { translationKey: "common.occupancy_low", tone: "available" },
-    moderate: { translationKey: "common.occupancy_moderate", tone: "few" },
-    high: { translationKey: "common.occupancy_high", tone: "standing" },
-    very_high: { translationKey: "common.occupancy_very_high", tone: "full" },
+    low: { translationKey: "common.occupancy_low", shortTranslationKey: "common.occupancy_low_short", tone: "available" },
+    moderate: { translationKey: "common.occupancy_moderate", shortTranslationKey: "common.occupancy_moderate_short", tone: "few" },
+    high: { translationKey: "common.occupancy_high", shortTranslationKey: "common.occupancy_high_short", tone: "standing" },
+    very_high: {
+        translationKey: "common.occupancy_very_high",
+        shortTranslationKey: "common.occupancy_very_high_short",
+        tone: "full",
+    },
     full: { translationKey: "common.occupancy_full", tone: "full" },
     unknown: { translationKey: "common.occupancy_unknown", tone: "unknown" },
 };

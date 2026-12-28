@@ -780,10 +780,14 @@ function departuresSensors(hass) {
 }
 var OCCUPANCY_INFO = {
   empty: { translationKey: "common.occupancy_empty", tone: "available" },
-  low: { translationKey: "common.occupancy_low", tone: "available" },
-  moderate: { translationKey: "common.occupancy_moderate", tone: "few" },
-  high: { translationKey: "common.occupancy_high", tone: "standing" },
-  very_high: { translationKey: "common.occupancy_very_high", tone: "full" },
+  low: { translationKey: "common.occupancy_low", shortTranslationKey: "common.occupancy_low_short", tone: "available" },
+  moderate: { translationKey: "common.occupancy_moderate", shortTranslationKey: "common.occupancy_moderate_short", tone: "few" },
+  high: { translationKey: "common.occupancy_high", shortTranslationKey: "common.occupancy_high_short", tone: "standing" },
+  very_high: {
+    translationKey: "common.occupancy_very_high",
+    shortTranslationKey: "common.occupancy_very_high_short",
+    tone: "full"
+  },
   full: { translationKey: "common.occupancy_full", tone: "full" },
   unknown: { translationKey: "common.occupancy_unknown", tone: "unknown" }
 };
@@ -969,9 +973,13 @@ var en_default = {
     carriage: "Carriage",
     occupancy_empty: "Empty",
     occupancy_low: "Low occupancy",
+    occupancy_low_short: "Low",
     occupancy_moderate: "Moderate occupancy",
+    occupancy_moderate_short: "Moderate",
     occupancy_high: "High occupancy",
+    occupancy_high_short: "High",
     occupancy_very_high: "Very high occupancy",
+    occupancy_very_high_short: "Very high",
     occupancy_full: "Full",
     occupancy_unknown: "Occupancy unavailable",
     decks: "Decks",
@@ -1082,9 +1090,13 @@ var fi_default = {
     carriage: "Vaunu",
     occupancy_empty: "Tyhj\xE4",
     occupancy_low: "V\xE4h\xE4n matkustajia",
+    occupancy_low_short: "V\xE4h\xE4n matkustajia",
     occupancy_moderate: "Kohtalaisesti matkustajia",
+    occupancy_moderate_short: "Kohtalaisesti matkustajia",
     occupancy_high: "Paljon matkustajia",
+    occupancy_high_short: "Paljon matkustajia",
     occupancy_very_high: "Eritt\xE4in paljon matkustajia",
+    occupancy_very_high_short: "Eritt\xE4in paljon matkustajia",
     occupancy_full: "T\xE4ynn\xE4",
     occupancy_unknown: "Ei tietoa matkustajam\xE4\xE4r\xE4st\xE4",
     decks: "Kannet",
@@ -2883,6 +2895,7 @@ var DeparturesCard = class extends i4 {
                     <span class="meta"
                         >${beside ? this.statusIcon(departure, true, mixed) : A}${this.live(departure)}${this.occupancyIndicator(
       departure,
+      true,
       true
     )}${this.end(departure, true)}</span
                     >
@@ -3399,13 +3412,14 @@ ${trouble.ids.join(", ")}`;
         </div>`;
   }
   /** The account icons and, where there is room, the readable status. */
-  occupancyDisplay(occupancy, showLabel) {
+  occupancyDisplay(occupancy, showLabel, shortLabel = false) {
     const label = this.occupancyLabel(occupancy);
+    const displayLabel = shortLabel && occupancy.shortTranslationKey ? this.text(occupancy.shortTranslationKey) : label;
     return b2`<span class="occupancy-indicator" title=${label} aria-label=${label}>
-            ${this.occupancyIcons(occupancy)} ${showLabel ? b2`<span class="occupancy-label">${label}</span>` : A}
+            ${this.occupancyIcons(occupancy)} ${showLabel ? b2`<span class="occupancy-label">${displayLabel}</span>` : A}
         </span>`;
   }
-  occupancyIndicator(departure, showLabel = false) {
+  occupancyIndicator(departure, showLabel = false, shortLabel = false) {
     if (departure.cancelled) {
       return A;
     }
@@ -3417,7 +3431,7 @@ ${trouble.ids.join(", ")}`;
             </span>`;
     }
     const occupancy = occupancyInfo(departure.occupancy);
-    return occupancy ? this.occupancyDisplay(occupancy, showLabel) : A;
+    return occupancy ? this.occupancyDisplay(occupancy, showLabel, shortLabel) : A;
   }
   delay(minutes) {
     if (minutes === 0) {
