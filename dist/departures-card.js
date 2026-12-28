@@ -10,7 +10,7 @@ var __decorateClass = (decorators, target, key, kind) => {
   return result;
 };
 
-// ../departures-card/node_modules/@lit/reactive-element/css-tag.js
+// node_modules/@lit/reactive-element/css-tag.js
 var t = globalThis;
 var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype;
 var s = /* @__PURE__ */ Symbol();
@@ -55,7 +55,7 @@ var c = e ? (t6) => t6 : (t6) => t6 instanceof CSSStyleSheet ? ((t7) => {
   return r(e6);
 })(t6) : t6;
 
-// ../departures-card/node_modules/@lit/reactive-element/reactive-element.js
+// node_modules/@lit/reactive-element/reactive-element.js
 var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
 var a = globalThis;
 var c2 = a.trustedTypes;
@@ -277,7 +277,7 @@ var y = class extends HTMLElement {
 };
 y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProperties")] = /* @__PURE__ */ new Map(), y[d("finalized")] = /* @__PURE__ */ new Map(), p?.({ ReactiveElement: y }), (a.reactiveElementVersions ?? (a.reactiveElementVersions = [])).push("2.1.2");
 
-// ../departures-card/node_modules/lit-html/lit-html.js
+// node_modules/lit-html/lit-html.js
 var t2 = globalThis;
 var i3 = (t6) => t6;
 var s2 = t2.trustedTypes;
@@ -532,7 +532,7 @@ var D = (t6, i7, s5) => {
   return h4._$AI(t6), h4;
 };
 
-// ../departures-card/node_modules/lit-element/lit-element.js
+// node_modules/lit-element/lit-element.js
 var s3 = globalThis;
 var i4 = class extends y {
   constructor() {
@@ -562,14 +562,14 @@ var o4 = s3.litElementPolyfillSupport;
 o4?.({ LitElement: i4 });
 (s3.litElementVersions ?? (s3.litElementVersions = [])).push("4.2.2");
 
-// ../departures-card/node_modules/@lit/reactive-element/decorators/custom-element.js
+// node_modules/@lit/reactive-element/decorators/custom-element.js
 var t3 = (t6) => (e6, o6) => {
   void 0 !== o6 ? o6.addInitializer(() => {
     customElements.define(t6, e6);
   }) : customElements.define(t6, e6);
 };
 
-// ../departures-card/node_modules/@lit/reactive-element/decorators/property.js
+// node_modules/@lit/reactive-element/decorators/property.js
 var o5 = { attribute: true, type: String, converter: u, reflect: false, hasChanged: f };
 var r4 = (t6 = o5, e6, r6) => {
   const { kind: n5, metadata: i7 } = r6;
@@ -599,12 +599,12 @@ function n4(t6) {
   })(t6, e6, o6);
 }
 
-// ../departures-card/node_modules/@lit/reactive-element/decorators/state.js
+// node_modules/@lit/reactive-element/decorators/state.js
 function r5(r6) {
   return n4({ ...r6, state: true, attribute: false });
 }
 
-// ../departures-card/node_modules/lit-html/directive.js
+// node_modules/lit-html/directive.js
 var t4 = { ATTRIBUTE: 1, CHILD: 2, PROPERTY: 3, BOOLEAN_ATTRIBUTE: 4, EVENT: 5, ELEMENT: 6 };
 var e5 = (t6) => (...e6) => ({ _$litDirective$: t6, values: e6 });
 var i5 = class {
@@ -624,7 +624,7 @@ var i5 = class {
   }
 };
 
-// ../departures-card/node_modules/lit-html/directive-helpers.js
+// node_modules/lit-html/directive-helpers.js
 var { I: t5 } = j;
 var i6 = (o6) => o6;
 var s4 = () => document.createComment("");
@@ -657,7 +657,7 @@ var h3 = (o6) => {
   o6._$AR(), o6._$AA.remove();
 };
 
-// ../departures-card/node_modules/lit-html/directives/repeat.js
+// node_modules/lit-html/directives/repeat.js
 var u4 = (e6, s5, t6) => {
   const r6 = /* @__PURE__ */ new Map();
   for (let l3 = s5; l3 <= t6; l3++) r6.set(e6[l3], l3);

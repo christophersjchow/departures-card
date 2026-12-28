@@ -54,6 +54,7 @@ await build({
     outfile: "dist/departures-card.js",
     bundle: true,
     format: "esm",
+    preserveSymlinks: true,
     target: "es2020",
     minify: false,
     legalComments: "none",
