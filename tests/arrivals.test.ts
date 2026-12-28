@@ -31,7 +31,7 @@ function hass(sensors: Record<string, Sensor>): HomeAssistant {
                     entity_id: id,
                     state: "2026-03-14T10:00:00+00:00",
                     last_changed: "2026-03-14",
-                    attributes: { departures_version: 1, stop_name: "Esimerkkilä", attribution: "Finavia", ...sensor },
+                    attributes: { departures_version: 2, stop_name: "Esimerkkilä", attribution: "Finavia", ...sensor },
                 },
             ]),
         ),
@@ -220,8 +220,8 @@ describe("arrivals and directions", () => {
         const state = hass({ "sensor.saapuvat": { departures: [late, flight("ay6", 5)], direction: "arrivals" } });
         const element = await card(state, { entities: ["sensor.saapuvat"] });
         const row = element.shadowRoot!.querySelector<HTMLElement>(".row.came-in")!;
-        expect(text(row)).toBe("+13 min·2A 11.48 AY5 Oulu");
-        row.click();
+        expect(text(row)).toBe("11.48 +13 min·2A AY5 Oulu");
+        row.querySelector<HTMLElement>(".row-details")!.click();
         await element.updateComplete;
         expect(text(element.shadowRoot!.querySelector(".details"))).toBe(
             "AY5 Oulu Tila Maassa, Matkatavarat myöhässä Aikataulu 11.35 Arvio 11.48 +13 min Alue 2A Finavia",
@@ -266,7 +266,7 @@ describe("arrivals and directions", () => {
         expect(text(root.querySelector(".next .countdown"))).toBe("5 min");
         expect(text(root.querySelector(".next .platform"))).toBe("2B");
         const row = root.querySelector(".row.came-in");
-        expect(text(row)).toBe("2A 11.48 AY5 Oulu");
+        expect(text(row)).toBe("11.48 2A AY5 Oulu");
         expect(row?.querySelector(".alert")).toBeNull();
     });
 

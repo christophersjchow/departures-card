@@ -4,7 +4,7 @@ declare const __CARD_VERSION__: string;
 export const CARD_VERSION = __CARD_VERSION__;
 
 /** The version of the departures format this card reads. */
-export const DEPARTURES_VERSION = 1;
+export const DEPARTURES_VERSION = 2;
 
 export const DEFAULT_DEPARTURES = 4;
 

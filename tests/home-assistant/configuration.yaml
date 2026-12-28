@@ -1,0 +1,21 @@
+default_config:
+
+homeassistant:
+  name: Departures card harness
+  time_zone: UTC
+
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /local/departures-card.js?v=__CARD_BUILD_HASH__
+      type: module
+  dashboards:
+    departures-harness:
+      mode: yaml
+      title: Departures Card Harness
+      icon: mdi:train
+      show_in_sidebar: true
+      filename: departures-harness.yaml
+
+logger:
+  default: warning

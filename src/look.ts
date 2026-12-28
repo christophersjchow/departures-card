@@ -469,9 +469,6 @@ export interface LineFit {
 /** The rest of a line in words and as icons, both laid out so `measureLine()` can measure each. */
 
 export function lineRest(parts: LinePart[], fit: LineFit): TemplateResult {
-    const iconGroup = (part: LinePart) => html`<span class="look-rest-icon-group" aria-hidden="true">
-        ${part.iconGroup?.map(({ icon, tone }) => html`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon}></ha-icon>`)}
-    </span>`;
     const icon = (part: LinePart) => {
         const title = part.title ?? part.long ?? "";
         return part.iconGroup?.length
@@ -502,9 +499,13 @@ export function lineRest(parts: LinePart[], fit: LineFit): TemplateResult {
                               class="look-rest-item ${part.tone ?? ""}"
                               title=${part.title ?? part.long ?? ""}
                               aria-label=${part.title ?? part.long ?? ""}
-                              >${part.iconGroup?.length ? html`<span class="look-rest-icon-group" aria-hidden="true">
-                                  ${part.iconGroup.map(({ icon, tone }) => html`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon}></ha-icon>`)}
-                              </span>` : html`<ha-icon icon=${part.icon!}></ha-icon>`}${part.short ?? nothing}</span
+                              >${
+                                  part.iconGroup?.length
+                                      ? html`<span class="look-rest-icon-group" aria-hidden="true">
+                                            ${part.iconGroup.map(({ icon, tone }) => html`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon}></ha-icon>`)}
+                                        </span>`
+                                      : html`<ha-icon icon=${part.icon!}></ha-icon>`
+                              }${part.short ?? nothing}</span
                           >`
                         : icon(part),
                 )}

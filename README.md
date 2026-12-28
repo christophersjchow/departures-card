@@ -66,7 +66,7 @@ Every option can be set in the card's visual editor, except the three [set in YA
 | `departures`           | number  | How many departures each stop shows, or the whole list with `combine`, the large one, cancelled ones and up to two arrivals that are over included                                                                                                                             | `4`                                       |
 | `destination`          | string  | Where a departure's destination goes. `same_line` keeps the departure to one line, its destination cut short when it doesn't fit. `own_line` puts the destination on a line of its own under the rest, the width of the card ([Sizes](#sizes))                                 | `same_line`                               |
 | `show_cancelled`       | boolean | Show cancelled departures, struck through                                                                                                                                                                                                                                      | `true`                                    |
-| `default_time_display` | string  | Starting format for all departure times: `clock` or `relative`. Tap any departure time to switch every departure time and countdown on the card between the two formats. Popup details always show exact times                                                         | `clock`                                   |
+| `default_time_display` | string  | Starting format for all departure times: `clock` or `relative`. Tap any departure time to switch every departure time and countdown on the card between the two formats. Popup details always show exact times                                                                 | `clock`                                   |
 | `notices`              | string  | How the stop's own notices, such as track works, are shown. `shown` puts each in full under the stop's name, `button` puts them behind a button at the end of its name, which opens them in a popup, and `hidden` leaves them out                                              | `shown`                                   |
 | `combine`              | boolean | Show every stop's departures and arrivals as one list by time, not a section each                                                                                                                                                                                              | `false`                                   |
 
@@ -102,8 +102,9 @@ These are for a dashboard fitted by hand, such as a wall display. The visual edi
   rest, which is its timetable time and estimate, its track or gate by name, its notice in full, and whether it is
   cancelled or has come in, in the same colours as on the card. Its last line names where the data comes from, as the
   sensor's attribution says. With stops side by side it opens over the stop its line is in. Its close button, a click on the same line, a click elsewhere or Esc closes it.
-- **Occupancy:** when a source provides it, a coloured seat icon shows the overall passenger load. The popup includes
-  the status in words and per-carriage occupancy when available.
+- **Occupancy:** sources map their provider values to the shared `empty` to `full` scale. A coloured person icon shows
+  the overall load. Typed breakdowns such as carriages, decks or zones add one coloured icon per item in full, compact,
+  and line layouts; the popup lists the source's item names and statuses.
 - **The line's colour**, when the integration gives one, otherwise a colour by vehicle type.
 - **The vehicle type's icon** in the badge of a line that has no number or name of its own, such as a rural bus
   route known only by its stops.
@@ -340,6 +341,10 @@ npm run check
 
 `npm run check` typechecks, lints, checks formatting, runs the tests and builds `dist/departures-card.js`, which is
 the file the Marketplace installs and is committed to the repository.
+
+To inspect card layouts in a local Home Assistant instance, use the [Home Assistant screenshot and integration
+harness](docs/home-assistant-harness.md). It seeds the departures format with repeatable occupancy and vehicle mode
+fixtures, captures mobile and tablet variants, and can mount a local integration checkout for end-to-end checks.
 
 | Path                        | What it contains                                           |
 | --------------------------- | ---------------------------------------------------------- |

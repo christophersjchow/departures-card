@@ -13,6 +13,16 @@ export default defineConfig([
     tseslint.configs.recommended,
     {
         files: ["scripts/**/*.mjs"],
-        languageOptions: { globals: { console: "readonly", URL: "readonly" } },
+        languageOptions: {
+            globals: {
+                URL: "readonly",
+                URLSearchParams: "readonly",
+                console: "readonly",
+                document: "readonly",
+                fetch: "readonly",
+                process: "readonly",
+                setTimeout: "readonly",
+            },
+        },
     },
 ]);

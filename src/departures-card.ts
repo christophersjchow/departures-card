@@ -14,13 +14,13 @@ import { repeat } from "lit/directives/repeat.js";
 import { CARD_VERSION, DEFAULT_DEPARTURES, MODE_ICONS, TICK_MS } from "./const";
 import {
     badgeColors,
-    carriageOccupancies,
     clock,
     dayLabel,
     delayMinutes,
     departuresSensors,
     isDeparturesSensor,
     minutesUntil,
+    occupancyBreakdowns,
     occupancyInfo,
     sectionsOf,
     shownDepartures,
@@ -28,7 +28,7 @@ import {
     stopNotices,
     visibleDepartures,
 } from "./departures";
-import type { OccupancyInfo } from "./departures";
+import type { OccupancyBreakdownInfo, OccupancyInfo } from "./departures";
 import "./editor";
 import { ScrollFade, fadeStyles } from "./fade";
 import type { HassEntity, HomeAssistant } from "./hass";
@@ -1019,8 +1019,9 @@ export class DeparturesCard extends LitElement {
     private detailsOf({ departure, attribution }: Shown): TemplateResult {
         const cancelled = !!departure.cancelled;
         const landed = !cancelled && !!departure.arrived;
-        const carriages = cancelled ? [] : carriageOccupancies(departure.occupancy_detail);
-        const hasCarriageOccupancy = !cancelled && this.isRailMode(departure.mode) && carriages.length > 0;
+        const breakdowns = cancelled ? [] : occupancyBreakdowns(departure.occupancy_breakdowns);
+        const carriageBreakdown = breakdowns.find((breakdown) => breakdown.type === "carriage");
+        const hasCarriageOccupancy = !cancelled && this.isRailMode(departure.mode) && !!carriageBreakdown?.items.length;
         const occupancy = cancelled || hasCarriageOccupancy ? undefined : occupancyInfo(departure.occupancy);
         const words: TemplateResult[] = [];
         if (cancelled) {
@@ -1054,23 +1055,23 @@ export class DeparturesCard extends LitElement {
                               <dd>${this.live(departure)} ${this.when(departure.estimated)} ${this.delay(delayMinutes(departure))}</dd>`
                         : nothing
                 }
-
                 ${
                     occupancy
                         ? html`<dt>${this.text("common.occupancy")}</dt>
                               <dd>${this.occupancyDisplay(occupancy, true)}</dd>`
                         : nothing
                 }
-                ${
-                    carriages.length
-                        ? html`<dt>${this.text(this.occupancyDetailsName(departure.mode))}</dt>
-                              <dd class="occupancy-details">
-                                  ${this.isRailMode(departure.mode)
-                                      ? this.carriageIconRow(carriages, departure.mode)
-                                      : this.occupancySegments(carriages, departure.mode)}
-                              </dd>`
-                        : nothing
-                }
+                ${breakdowns.map(
+                    (breakdown) =>
+                        html`<dt>${breakdown.label}</dt>
+                            <dd class="occupancy-details">
+                                ${
+                                    breakdown.type === "carriage" && this.isRailMode(departure.mode)
+                                        ? this.carriageIconRow(breakdown)
+                                        : this.occupancySegments(breakdown)
+                                }
+                            </dd>`,
+                )}
                 ${
                     !cancelled && departure.platform
                         ? html`<dt>${this.platformLabel(departure)}</dt>
@@ -1244,26 +1245,27 @@ export class DeparturesCard extends LitElement {
         }
         const others = picks.filter((pick, index) => index !== first && pick.next).map((pick) => pick.next!);
 
-        const carriages = carriageOccupancies(next.occupancy_detail);
-        const hasCarriageOccupancy = this.isRailMode(next.mode) && carriages.length > 0;
+        const carriage = occupancyBreakdowns(next.occupancy_breakdowns).find((breakdown) => breakdown.type === "carriage");
+        const hasCarriageOccupancy = this.isRailMode(next.mode) && !!carriage?.items.length;
         const occupancy = hasCarriageOccupancy ? undefined : occupancyInfo(next.occupancy);
-        const occupancyParts: LinePart[] = hasCarriageOccupancy
-            ? [
-                  {
-                      long: this.text("common.carriages"),
-                      iconGroup: this.carriageIconGroup(carriages),
-                      title: this.carriageDescription(carriages, next.mode),
-                  },
-              ]
-            : occupancy
-              ? [
-                    {
-                        long: this.occupancyLabel(occupancy),
-                        iconGroup: this.accountIconGroup(occupancy),
-                        title: this.occupancyLabel(occupancy),
-                    },
-                ]
-              : [];
+        const occupancyParts: LinePart[] =
+            hasCarriageOccupancy && carriage
+                ? [
+                      {
+                          long: carriage.label,
+                          iconGroup: this.carriageIconGroup(carriage.items),
+                          title: this.carriageDescription(carriage),
+                      },
+                  ]
+                : occupancy
+                  ? [
+                        {
+                            long: this.occupancyLabel(occupancy),
+                            iconGroup: this.accountIconGroup(occupancy),
+                            title: this.occupancyLabel(occupancy),
+                        },
+                    ]
+                  : [];
         const parts: LinePart[] = others.length
             ? others.map((other) => ({
                   long: `${other.headsign ?? ""} ${this.countdownText(other)}`.trim(),
@@ -1351,7 +1353,7 @@ export class DeparturesCard extends LitElement {
         }
         const minutes = minutesUntil(departure.estimated, Date.now());
         return minutes === null
-            ? this.whenText(departure.estimated
+            ? this.whenText(departure.estimated)
             : minutes < 1
               ? this.text("common.now")
               : `${minutes} ${this.text("common.min")}`;
@@ -1407,10 +1409,9 @@ export class DeparturesCard extends LitElement {
             : nothing;
     }
 
-
     /** A translated label for a known occupancy level, or a readable source value otherwise. */
     private occupancyLabel(occupancy: OccupancyInfo): string {
-        return occupancy.translationKey ? this.text(occupancy.translationKey) : (occupancy.label ?? this.text("common.occupancy_unknown"));
+        return this.text(occupancy.translationKey);
     }
 
     /** Three people icons encode the normalized occupancy scale. */
@@ -1439,45 +1440,35 @@ export class DeparturesCard extends LitElement {
         return typeof mode === "string" && ["train", "metro"].includes(mode.trim().toLowerCase());
     }
 
-    private isFerryMode(mode: string | null | undefined): boolean {
-        return typeof mode === "string" && ["ferry", "ship"].includes(mode.trim().toLowerCase());
-    }
-
-    private occupancyDetailsName(mode: string): string {
-        return this.isRailMode(mode) ? "common.carriages" : this.isFerryMode(mode) ? "common.decks" : "common.sections";
-    }
-
-    private segmentLabel(mode: string, label: string, index: number): string {
+    private segmentLabel(type: string, label: string, index: number): string {
         const name = label.trim();
-        if (this.isRailMode(mode)) {
+        if (type === "carriage") {
             return name.toLowerCase().startsWith("carriage") ? name : `${this.text("common.carriage")} ${name || index + 1}`;
-        }
-        if (this.isFerryMode(mode)) {
-            return name.toLowerCase().includes("deck") ? name : `${this.text("common.deck")} ${name || index + 1}`;
         }
         return name || `${this.text("common.section")} ${index + 1}`;
     }
 
-    private carriageDescription(carriages: ReturnType<typeof carriageOccupancies>, mode: string): string {
-        return `${this.text(this.occupancyDetailsName(mode))}: ${carriages
-            .map(({ carriage, occupancy }, index) =>
-                `${this.segmentLabel(mode, carriage, index)}: ${this.occupancyLabel(occupancy)}`,
+    private carriageDescription(breakdown: OccupancyBreakdownInfo): string {
+        return `${breakdown.label}: ${breakdown.items
+            .map(
+                ({ carriage, occupancy }, index) =>
+                    `${this.segmentLabel(breakdown.type, carriage, index)}: ${this.occupancyLabel(occupancy)}`,
             )
             .join(", ")}`;
     }
 
-    private carriageIconGroup(carriages: ReturnType<typeof carriageOccupancies>): NonNullable<LinePart["iconGroup"]> {
+    private carriageIconGroup(carriages: OccupancyBreakdownInfo["items"]): NonNullable<LinePart["iconGroup"]> {
         return carriages.map(({ occupancy }) => ({
             icon: "mdi:train-car-passenger",
             tone: `occupancy-${occupancy.tone}`,
         }));
     }
 
-    private carriageIconRow(carriages: ReturnType<typeof carriageOccupancies>, mode: string): TemplateResult {
-        const label = this.carriageDescription(carriages, mode);
+    private carriageIconRow(breakdown: OccupancyBreakdownInfo): TemplateResult {
+        const label = this.carriageDescription(breakdown);
         return html`<span class="occupancy-carriages" role="list" aria-label=${label}>
-            ${carriages.map(({ carriage, occupancy }, index) => {
-                const itemLabel = `${this.segmentLabel(mode, carriage, index)}: ${this.occupancyLabel(occupancy)}`;
+            ${breakdown.items.map(({ carriage, occupancy }, index) => {
+                const itemLabel = `${this.segmentLabel(breakdown.type, carriage, index)}: ${this.occupancyLabel(occupancy)}`;
                 return html`<ha-icon
                     class="occupancy-carriage-icon occupancy-${occupancy.tone}"
                     icon="mdi:train-car-passenger"
@@ -1489,12 +1480,15 @@ export class DeparturesCard extends LitElement {
         </span>`;
     }
 
-    private occupancySegments(carriages: ReturnType<typeof carriageOccupancies>, mode: string): TemplateResult {
-        return html`<div class="occupancy-segments" role="list" aria-label=${this.text(this.occupancyDetailsName(mode))}>
-            ${carriages.map(({ carriage, occupancy }, index) => html`<div class="occupancy-segment" role="listitem">
-                <span class="occupancy-segment-name">${this.segmentLabel(mode, carriage, index)}</span>
-                ${this.occupancyDisplay(occupancy, false)}
-            </div>`)}
+    private occupancySegments(breakdown: OccupancyBreakdownInfo): TemplateResult {
+        return html`<div class="occupancy-segments" role="list" aria-label=${breakdown.label}>
+            ${breakdown.items.map(
+                ({ carriage, occupancy }, index) =>
+                    html`<div class="occupancy-segment" role="listitem">
+                        <span class="occupancy-segment-name">${this.segmentLabel(breakdown.type, carriage, index)}</span>
+                        ${this.occupancyDisplay(occupancy, false)}
+                    </div>`,
+            )}
         </div>`;
     }
 
@@ -1502,8 +1496,7 @@ export class DeparturesCard extends LitElement {
     private occupancyDisplay(occupancy: OccupancyInfo, showLabel: boolean): TemplateResult {
         const label = this.occupancyLabel(occupancy);
         return html`<span class="occupancy-indicator" title=${label} aria-label=${label}>
-            ${this.occupancyIcons(occupancy)}
-            ${showLabel ? html`<span class="occupancy-label">${label}</span>` : nothing}
+            ${this.occupancyIcons(occupancy)} ${showLabel ? html`<span class="occupancy-label">${label}</span>` : nothing}
         </span>`;
     }
 
@@ -1511,11 +1504,11 @@ export class DeparturesCard extends LitElement {
         if (departure.cancelled) {
             return nothing;
         }
-        const carriages = carriageOccupancies(departure.occupancy_detail);
-        if (this.isRailMode(departure.mode) && carriages.length) {
-            const label = this.carriageDescription(carriages, departure.mode);
+        const carriage = occupancyBreakdowns(departure.occupancy_breakdowns).find((breakdown) => breakdown.type === "carriage");
+        if (this.isRailMode(departure.mode) && carriage?.items.length) {
+            const label = this.carriageDescription(carriage);
             return html`<span class="occupancy-indicator occupancy-carriage-indicator" title=${label} aria-label=${label}>
-                ${this.carriageIconRow(carriages, departure.mode)}
+                ${this.carriageIconRow(carriage)}
             </span>`;
         }
         const occupancy = occupancyInfo(departure.occupancy);
@@ -1956,7 +1949,10 @@ export class DeparturesCard extends LitElement {
                 .meta {
                     display: flex;
                     align-items: center;
-                    gap: 6px;
+                    gap: 4px;
+                    min-width: 0;
+                    max-width: 100%;
+                    overflow: hidden;
                     line-height: 18px;
                 }
 
@@ -1975,6 +1971,25 @@ export class DeparturesCard extends LitElement {
                 .occupancy-indicator ha-icon {
                     display: flex;
                     flex: none;
+                }
+
+                /* Eight-car train boards need to keep their carriage colours without running into the countdown or
+                   taking the destination away on a phone. Keep every carriage in the one row at a compact icon size. */
+                .occupancy-indicator.occupancy-carriage-indicator {
+                    flex: 0 1 auto;
+                    min-width: 0;
+                    max-width: 100%;
+                    overflow: hidden;
+                }
+
+                .occupancy-carriage-indicator .occupancy-carriages {
+                    min-width: 0;
+                    overflow: hidden;
+                }
+
+                .occupancy-carriage-indicator .occupancy-carriage-icon {
+                    width: 13px;
+                    --mdc-icon-size: 13px;
                 }
 
                 .occupancy-available {
