@@ -1,0 +1,76 @@
+[
+    {
+        "id": "empty",
+        "name": "Empty",
+        "mode": "plane",
+        "occupancy": "empty"
+    },
+    {
+        "id": "many-seats",
+        "name": "Many seats",
+        "mode": "train",
+        "occupancy": "low",
+        "occupancy_breakdowns": [
+            {
+                "type": "carriage",
+                "label": "Carriages",
+                "items": [
+                    { "id": "1", "label": "Carriage 1", "occupancy": "low" },
+                    { "id": "2", "label": "Carriage 2", "occupancy": "moderate" },
+                    { "id": "3", "label": "Carriage 3", "occupancy": "high" },
+                    { "id": "4", "label": "Carriage 4", "occupancy": "very_high" },
+                    { "id": "5", "label": "Carriage 5", "occupancy": "moderate" },
+                    { "id": "6", "label": "Carriage 6", "occupancy": "low" },
+                    { "id": "7", "label": "Carriage 7", "occupancy": "empty" },
+                    { "id": "8", "label": "Carriage 8", "occupancy": "full" }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "few-seats",
+        "name": "Few seats",
+        "mode": "bus",
+        "occupancy": "moderate"
+    },
+    {
+        "id": "standing",
+        "name": "Standing only",
+        "mode": "metro",
+        "occupancy": "high"
+    },
+    {
+        "id": "crowded",
+        "name": "Very crowded",
+        "mode": "tram",
+        "occupancy": "very_high"
+    },
+    {
+        "id": "full",
+        "name": "Full",
+        "mode": "ferry",
+        "occupancy": "very_high",
+        "occupancy_breakdowns": [
+            {
+                "type": "deck",
+                "label": "Decks",
+                "items": [
+                    { "id": "lower", "label": "Lower deck", "occupancy": "moderate" },
+                    { "id": "upper", "label": "Upper deck", "occupancy": "very_high" },
+                    { "id": "sun", "label": "Sun deck", "occupancy": "low" }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "unknown",
+        "name": "Unknown",
+        "mode": "ship",
+        "occupancy": "unknown"
+    },
+    {
+        "id": "without-occupancy",
+        "name": "Without occupancy",
+        "mode": "other"
+    }
+]

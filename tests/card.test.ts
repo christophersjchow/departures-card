@@ -31,7 +31,7 @@ function hass(departures: Record<string, Departure[] | "unavailable">): HomeAssi
                         list === "unavailable"
                             ? {}
                             : {
-                                  departures_version: 1,
+                                  departures_version: 2,
                                   stop_name: "Kauppatori",
                                   attribution: "Digitransit, CC BY 4.0",
                                   notices: id === "sensor.works" ? ["Ratatyöt. Junat korvataan busseilla.", 5] : undefined,
@@ -1609,5 +1609,58 @@ describe("the compact and line layouts", () => {
         expect(form.layout).toBe("full");
         expect(configFromForm({ ...form, layout: "full" } as never)).not.toHaveProperty("layout");
         expect(configFromForm({ ...form, layout: "line" } as never)).toMatchObject({ layout: "line" });
+    });
+    it("uses supplied labels for non-carriage occupancy groups", async () => {
+        const ferry = departure("f1", 4, {
+            mode: "ferry",
+            line: "F1",
+            headsign: "Manly",
+            occupancy: "moderate",
+            occupancy_breakdowns: [
+                {
+                    type: "cabin",
+                    label: "Passenger cabins",
+                    items: [{ id: "front", label: "Forward cabin", occupancy: "low" }],
+                },
+            ],
+        });
+        const element = await card(hass({ "sensor.kauppatori": [ferry] }), {});
+        element.shadowRoot!.querySelector<HTMLElement>(".next")!.click();
+        await element.updateComplete;
+        const popup = element.shadowRoot!.querySelector<HTMLElement>(".details")!;
+        const group = popup.querySelector<HTMLElement>(".occupancy-segments")!;
+
+        expect(text([...popup.querySelectorAll("dt")].find((label) => text(label) === "Passenger cabins"))).toBe("Passenger cabins");
+        expect(group.getAttribute("aria-label")).toBe("Passenger cabins");
+        expect(text(group.querySelector(".occupancy-segment-name"))).toBe("Forward cabin");
+    });
+
+    it("shows one coloured train icon per carriage and omits the aggregate people icons", async () => {
+        const carriages = Array.from({ length: 8 }, (_, index) => ({
+            id: String(index + 1),
+            label: `Carriage ${index + 1}`,
+            occupancy: (["low", "moderate", "high", "full"] as const)[index % 4],
+        }));
+        const train = departure("t1", 4, {
+            mode: "train",
+            line: "T9",
+            occupancy: "full",
+            occupancy_breakdowns: [{ type: "carriage", label: "Carriages", items: carriages }],
+        });
+        const root = (await card(hass({ "sensor.kauppatori": [train] }), {})).shadowRoot!;
+        const icons = [...root.querySelectorAll(".next .occupancy-carriage-icon")];
+
+        expect(icons).toHaveLength(8);
+        expect(icons.map((icon) => icon.className)).toEqual([
+            "occupancy-carriage-icon occupancy-available",
+            "occupancy-carriage-icon occupancy-few",
+            "occupancy-carriage-icon occupancy-standing",
+            "occupancy-carriage-icon occupancy-full",
+            "occupancy-carriage-icon occupancy-available",
+            "occupancy-carriage-icon occupancy-few",
+            "occupancy-carriage-icon occupancy-standing",
+            "occupancy-carriage-icon occupancy-full",
+        ]);
+        expect(root.querySelector(".next .occupancy-account-icons")).toBeNull();
     });
 });

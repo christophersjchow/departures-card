@@ -47,7 +47,21 @@
         "on_time": "On time",
         "close": "Close",
         "notices": "Notices",
-        "then": "then"
+        "then": "then",
+        "occupancy": "Occupancy",
+        "carriages": "Carriages",
+        "carriage": "Carriage",
+        "occupancy_empty": "Empty",
+        "occupancy_low": "Low occupancy",
+        "occupancy_moderate": "Moderate occupancy",
+        "occupancy_high": "High occupancy",
+        "occupancy_very_high": "Very high occupancy",
+        "occupancy_full": "Full",
+        "occupancy_unknown": "Occupancy unavailable",
+        "decks": "Decks",
+        "deck": "Deck",
+        "sections": "Sections",
+        "section": "Section"
     },
     "editor": {
         "layout": "Layout",

@@ -712,7 +712,7 @@ var c4 = e5(class extends i5 {
 
 // src/const.ts
 var CARD_VERSION = "3.1.0";
-var DEPARTURES_VERSION = 1;
+var DEPARTURES_VERSION = 2;
 var DEFAULT_DEPARTURES = 4;
 var GONE_AFTER_MS = 6e4;
 var ARRIVED_KEPT_MS = 30 * 6e4;
@@ -740,6 +740,17 @@ var MODE_COLORS = {
   other: "var(--departures-other-color, #5f6b76)"
 };
 
+// src/types.ts
+var ICON_MODES = ["auto", "custom"];
+function iconModeOf(config) {
+  return config.icon_mode ?? (config.icon ? "custom" : "auto");
+}
+var LAYOUTS = ["full", "compact", "line"];
+var DESTINATIONS = ["same_line", "own_line"];
+var NOTICE_MODES = ["shown", "button", "hidden"];
+var TIME_DISPLAYS = ["mixed", "relative", "clock"];
+var OCCUPANCY_LEVELS = ["empty", "low", "moderate", "high", "very_high", "full", "unknown"];
+
 // src/departures.ts
 function sectionsOf(entities) {
   return (entities ?? []).map((entry) => typeof entry === "string" ? { entity: entry } : entry).filter((section) => typeof section?.entity === "string" && section.entity !== "");
@@ -748,7 +759,8 @@ function stopNotices(value) {
   return Array.isArray(value) ? value.filter((notice) => typeof notice === "string" && notice.trim() !== "") : [];
 }
 function isDeparturesSensor(entity) {
-  return entity?.attributes?.departures_version === DEPARTURES_VERSION && Array.isArray(entity.attributes.departures);
+  const version = entity?.attributes?.departures_version;
+  return !!entity && (version === 1 || version === DEPARTURES_VERSION) && Array.isArray(entity.attributes.departures);
 }
 function statedDirection(entity) {
   const direction = entity?.attributes?.direction;
@@ -765,6 +777,48 @@ function shownDepartures(entityId, entity, withEntity) {
 }
 function departuresSensors(hass) {
   return Object.keys(hass.states).filter((id) => isDeparturesSensor(hass.states[id])).sort();
+}
+var OCCUPANCY_INFO = {
+  empty: { translationKey: "common.occupancy_empty", tone: "available" },
+  low: { translationKey: "common.occupancy_low", tone: "available" },
+  moderate: { translationKey: "common.occupancy_moderate", tone: "few" },
+  high: { translationKey: "common.occupancy_high", tone: "standing" },
+  very_high: { translationKey: "common.occupancy_very_high", tone: "full" },
+  full: { translationKey: "common.occupancy_full", tone: "full" },
+  unknown: { translationKey: "common.occupancy_unknown", tone: "unknown" }
+};
+function occupancyInfo(value) {
+  return typeof value === "string" && OCCUPANCY_LEVELS.includes(value) ? OCCUPANCY_INFO[value] : void 0;
+}
+function occupancyBreakdowns(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((rawGroup) => {
+    if (typeof rawGroup !== "object" || rawGroup === null || Array.isArray(rawGroup)) {
+      return [];
+    }
+    const group = rawGroup;
+    const type = typeof group.type === "string" ? group.type.trim().toLowerCase() : "";
+    const label = typeof group.label === "string" ? group.label.trim() : "";
+    if (!type || !label || !Array.isArray(group.items)) {
+      return [];
+    }
+    const items = group.items.flatMap((rawItem, index) => {
+      if (typeof rawItem !== "object" || rawItem === null || Array.isArray(rawItem)) {
+        return [];
+      }
+      const item = rawItem;
+      const occupancy = occupancyInfo(item.occupancy);
+      if (!occupancy) {
+        return [];
+      }
+      const itemLabel = typeof item.label === "string" ? item.label.trim() : "";
+      const id = typeof item.id === "string" || typeof item.id === "number" ? String(item.id) : "";
+      return [{ carriage: itemLabel || id || String(index + 1), occupancy }];
+    });
+    return items.length ? [{ type, label, items }] : [];
+  });
 }
 function visibleDepartures(departures, now, count, showCancelled) {
   const upcoming = departures.filter(
@@ -907,7 +961,21 @@ var en_default = {
     on_time: "On time",
     close: "Close",
     notices: "Notices",
-    then: "then"
+    then: "then",
+    occupancy: "Occupancy",
+    carriages: "Carriages",
+    carriage: "Carriage",
+    occupancy_empty: "Empty",
+    occupancy_low: "Low occupancy",
+    occupancy_moderate: "Moderate occupancy",
+    occupancy_high: "High occupancy",
+    occupancy_very_high: "Very high occupancy",
+    occupancy_full: "Full",
+    occupancy_unknown: "Occupancy unavailable",
+    decks: "Decks",
+    deck: "Deck",
+    sections: "Sections",
+    section: "Section"
   },
   editor: {
     layout: "Layout",
@@ -1003,7 +1071,21 @@ var fi_default = {
     on_time: "Aikataulussa",
     close: "Sulje",
     notices: "Tiedotteet",
-    then: "sitten"
+    then: "sitten",
+    occupancy: "Matkustajam\xE4\xE4r\xE4",
+    carriages: "Vaunut",
+    carriage: "Vaunu",
+    occupancy_empty: "Tyhj\xE4",
+    occupancy_low: "V\xE4h\xE4n matkustajia",
+    occupancy_moderate: "Kohtalaisesti matkustajia",
+    occupancy_high: "Paljon matkustajia",
+    occupancy_very_high: "Eritt\xE4in paljon matkustajia",
+    occupancy_full: "T\xE4ynn\xE4",
+    occupancy_unknown: "Ei tietoa matkustajam\xE4\xE4r\xE4st\xE4",
+    decks: "Kannet",
+    deck: "Kansi",
+    sections: "Osat",
+    section: "Osa"
   },
   editor: {
     layout: "Asettelu",
@@ -1082,16 +1164,6 @@ function read(table, key) {
 function browserLanguage() {
   return document.documentElement.lang || navigator.language || "en";
 }
-
-// src/types.ts
-var ICON_MODES = ["auto", "custom"];
-function iconModeOf(config) {
-  return config.icon_mode ?? (config.icon ? "custom" : "auto");
-}
-var LAYOUTS = ["full", "compact", "line"];
-var DESTINATIONS = ["same_line", "own_line"];
-var NOTICE_MODES = ["shown", "button", "hidden"];
-var TIME_DISPLAYS = ["mixed", "relative", "clock"];
 
 // src/editor.ts
 var DEFAULTS = {
@@ -1804,6 +1876,18 @@ var lookLine = /* @__PURE__ */ (() => i`
         display: flex;
     }
 
+    .look-rest-icon-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 0;
+        white-space: nowrap;
+    }
+
+    .look-rest-icon-group .look-rest-icon {
+        margin-inline-end: 0;
+        flex: none;
+    }
+
     /* A part that is only an icon, in the words before the rest. */
     .look-rest-icon {
         display: inline-flex;
@@ -1828,27 +1912,31 @@ var lookLine = /* @__PURE__ */ (() => i`
 function lineRest(parts, fit) {
   const icon = (part) => {
     const title = part.title ?? part.long ?? "";
-    return b2`<ha-icon
-            class="look-rest-icon ${part.tone ?? ""}"
-            icon=${part.icon ?? ""}
-            title=${title}
-            aria-label=${title}
-        ></ha-icon>`;
+    return part.iconGroup?.length ? b2`<span class="look-rest-icon-group look-rest-icon" title=${title} aria-label=${title}>
+                  ${part.iconGroup.map(({ icon: icon2, tone }) => b2`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon2}></ha-icon>`)}
+              </span>` : b2`<ha-icon
+                  class="look-rest-icon ${part.tone ?? ""}"
+                  icon=${part.icon ?? ""}
+                  title=${title}
+                  aria-label=${title}
+              ></ha-icon>`;
   };
   const worded = parts.filter((part) => part.long);
   return b2`<span class="look-line-rest">
         <span class="look-rest-long" aria-hidden=${fit.rest === "words" ? "false" : "true"}
-            >${parts.filter((part) => !part.long && part.icon).map(icon)}${worded.map(
+            >${parts.filter((part) => !part.long && (part.icon || part.iconGroup?.length)).map(icon)}${worded.map(
     (part, index) => b2`${index ? " \xB7 " : ""}<span class=${part.tone ?? ""} title=${part.title ?? A}>${part.long}</span>`
   )}</span
         >
         <span class="look-rest-short" aria-hidden=${fit.rest === "icons" ? "false" : "true"}>
-            ${parts.filter((part) => part.icon && !part.minor).map(
+            ${parts.filter((part) => (part.icon || part.iconGroup?.length) && !part.minor).map(
     (part) => part.long || part.short !== void 0 ? b2`<span
                               class="look-rest-item ${part.tone ?? ""}"
                               title=${part.title ?? part.long ?? ""}
                               aria-label=${part.title ?? part.long ?? ""}
-                              ><ha-icon icon=${part.icon}></ha-icon>${part.short ?? A}</span
+                              >${part.iconGroup?.length ? b2`<span class="look-rest-icon-group" aria-hidden="true">
+                                            ${part.iconGroup.map(({ icon: icon2, tone }) => b2`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon2}></ha-icon>`)}
+                                        </span>` : b2`<ha-icon icon=${part.icon}></ha-icon>`}${part.short ?? A}</span
                           >` : icon(part)
   )}
         </span>
@@ -2714,7 +2802,10 @@ var DeparturesCard = class extends i4 {
                         >${this.destination(departure, true, mixed, !beside)}</span
                     >
                     <span class="meta"
-                        >${beside ? this.statusIcon(departure, true, mixed) : A}${this.live(departure)}${this.end(departure, true)}</span
+                        >${beside ? this.statusIcon(departure, true, mixed) : A}${this.live(departure)}${this.occupancyIndicator(
+      departure,
+      true
+    )}${this.end(departure, true)}</span
                     >
                 </span>
             </button>
@@ -2735,7 +2826,8 @@ var DeparturesCard = class extends i4 {
             >
                 ${this.end(departure)}
                 ${cancelled || arrived ? b2`<span class="time">${this.when(cancelled ? departure.scheduled : departure.estimated, cancelled)}</span>` : this.laterTime(departure, "time")}
-                ${this.badge(departure, "small")} ${beside ? this.statusIcon(departure, mixed, mixed) : A}
+                ${this.badge(departure, "small")} ${this.occupancyIndicator(departure)}
+                ${beside ? this.statusIcon(departure, mixed, mixed) : A}
                 <span class="headsign" title=${departure.headsign ?? A}>${this.destination(departure, mixed, mixed, !beside)}</span>
             </button>
         `;
@@ -2817,6 +2909,10 @@ var DeparturesCard = class extends i4 {
   detailsOf({ departure, attribution }) {
     const cancelled = !!departure.cancelled;
     const landed = !cancelled && !!departure.arrived;
+    const breakdowns = cancelled ? [] : occupancyBreakdowns(departure.occupancy_breakdowns);
+    const carriageBreakdown = breakdowns.find((breakdown) => breakdown.type === "carriage");
+    const hasCarriageOccupancy = !cancelled && this.isRailMode(departure.mode) && !!carriageBreakdown?.items.length;
+    const occupancy = cancelled || hasCarriageOccupancy ? void 0 : occupancyInfo(departure.occupancy);
     const words = [];
     if (cancelled) {
       words.push(b2`<span class="alert">${this.text("common.cancelled")}</span>`);
@@ -2841,6 +2937,14 @@ var DeparturesCard = class extends i4 {
                 <dd>${this.when(departure.scheduled)}</dd>
                 ${!cancelled && departure.realtime ? b2`<dt>${this.text("common.estimated")}</dt>
                               <dd>${this.live(departure)} ${this.when(departure.estimated)} ${this.delay(delayMinutes(departure))}</dd>` : A}
+                ${occupancy ? b2`<dt>${this.text("common.occupancy")}</dt>
+                              <dd>${this.occupancyDisplay(occupancy, true)}</dd>` : A}
+                ${breakdowns.map(
+      (breakdown) => b2`<dt>${breakdown.label}</dt>
+                            <dd class="occupancy-details">
+                                ${breakdown.type === "carriage" && this.isRailMode(departure.mode) ? this.carriageIconRow(breakdown) : this.occupancySegments(breakdown)}
+                            </dd>`
+    )}
                 ${!cancelled && departure.platform ? b2`<dt>${this.platformLabel(departure)}</dt>
                               <dd>${departure.platform}</dd>` : A}
             </dl>
@@ -2942,7 +3046,7 @@ var DeparturesCard = class extends i4 {
       return this.emptyRow(stop, sub);
     }
     return b2`<button class="c-row" @click=${(event) => this.showDetails(key, event.currentTarget)}>
-            ${this.badge(next, "large")}
+            ${this.badge(next, "large")} ${this.occupancyIndicator(next)}
             <span class="c-what">
                 <span class="c-dest" title=${next.headsign ?? A}>${next.headsign ?? ""}</span>
                 ${sub ? b2`<span class="c-sub" title=${sub}>${sub}</span>` : A}
@@ -2973,6 +3077,22 @@ var DeparturesCard = class extends i4 {
             </ha-card>`;
     }
     const others = picks.filter((pick, index) => index !== first && pick.next).map((pick) => pick.next);
+    const carriage = occupancyBreakdowns(next.occupancy_breakdowns).find((breakdown) => breakdown.type === "carriage");
+    const hasCarriageOccupancy = this.isRailMode(next.mode) && !!carriage?.items.length;
+    const occupancy = hasCarriageOccupancy ? void 0 : occupancyInfo(next.occupancy);
+    const occupancyParts = hasCarriageOccupancy && carriage ? [
+      {
+        long: carriage.label,
+        iconGroup: this.carriageIconGroup(carriage.items),
+        title: this.carriageDescription(carriage)
+      }
+    ] : occupancy ? [
+      {
+        long: this.occupancyLabel(occupancy),
+        iconGroup: this.accountIconGroup(occupancy),
+        title: this.occupancyLabel(occupancy)
+      }
+    ] : [];
     const parts = others.length ? others.map((other) => ({
       long: `${other.headsign ?? ""} ${this.timeText(other)}`.trim(),
       short: this.timeText(other),
@@ -2983,7 +3103,7 @@ var DeparturesCard = class extends i4 {
                 ${this.headerIcon(next)}
                 <span class="look-line-main" title=${next.headsign ?? A}>${next.headsign ?? ""}</span>
                 ${this.timeSpan("l-count", this.timeText(next), this.minutesLeft(next) !== null)}
-                ${lineRest([...alerts, ...parts], this.lineFit)}
+                ${lineRest([...alerts, ...occupancyParts, ...parts], this.lineFit)}
             </button>
         </ha-card>`;
   }
@@ -3109,6 +3229,97 @@ ${trouble.ids.join(", ")}`;
   }
   live(departure) {
     return departure.realtime ? b2`<ha-icon class="live" icon="mdi:access-point" title="${this.text("common.realtime")}"></ha-icon>` : A;
+  }
+  /** A translated label for a known occupancy level, or a readable source value otherwise. */
+  occupancyLabel(occupancy) {
+    return this.text(occupancy.translationKey);
+  }
+  /** Three people icons encode the normalized occupancy scale. */
+  accountIconGroup(occupancy) {
+    const activeByTone = {
+      available: 1,
+      few: 2,
+      standing: 2,
+      full: 3,
+      unknown: 0
+    };
+    const active = activeByTone[occupancy.tone];
+    return Array.from({ length: 3 }, (_2, index) => ({
+      icon: "mdi:account",
+      tone: `occupancy-${index < active ? occupancy.tone : "muted"}`
+    }));
+  }
+  occupancyIcons(occupancy) {
+    return b2`<span class="occupancy-icons occupancy-account-icons" aria-hidden="true">
+            ${this.accountIconGroup(occupancy).map(({ tone }) => b2`<ha-icon class="occupancy-account-icon ${tone}" icon="mdi:account"></ha-icon>`)}
+        </span>`;
+  }
+  isRailMode(mode) {
+    return typeof mode === "string" && ["train", "metro"].includes(mode.trim().toLowerCase());
+  }
+  segmentLabel(type, label, index) {
+    const name = label.trim();
+    if (type === "carriage") {
+      return name.toLowerCase().startsWith("carriage") ? name : `${this.text("common.carriage")} ${name || index + 1}`;
+    }
+    return name || `${this.text("common.section")} ${index + 1}`;
+  }
+  carriageDescription(breakdown) {
+    return `${breakdown.label}: ${breakdown.items.map(
+      ({ carriage, occupancy }, index) => `${this.segmentLabel(breakdown.type, carriage, index)}: ${this.occupancyLabel(occupancy)}`
+    ).join(", ")}`;
+  }
+  carriageIconGroup(carriages) {
+    return carriages.map(({ occupancy }) => ({
+      icon: "mdi:train-car-passenger",
+      tone: `occupancy-${occupancy.tone}`
+    }));
+  }
+  carriageIconRow(breakdown) {
+    const label = this.carriageDescription(breakdown);
+    return b2`<span class="occupancy-carriages" role="list" aria-label=${label}>
+            ${breakdown.items.map(({ carriage, occupancy }, index) => {
+      const itemLabel = `${this.segmentLabel(breakdown.type, carriage, index)}: ${this.occupancyLabel(occupancy)}`;
+      return b2`<ha-icon
+                    class="occupancy-carriage-icon occupancy-${occupancy.tone}"
+                    icon="mdi:train-car-passenger"
+                    role="listitem"
+                    title=${itemLabel}
+                    aria-label=${itemLabel}
+                ></ha-icon>`;
+    })}
+        </span>`;
+  }
+  occupancySegments(breakdown) {
+    return b2`<div class="occupancy-segments" role="list" aria-label=${breakdown.label}>
+            ${breakdown.items.map(
+      ({ carriage, occupancy }, index) => b2`<div class="occupancy-segment" role="listitem">
+                        <span class="occupancy-segment-name">${this.segmentLabel(breakdown.type, carriage, index)}</span>
+                        ${this.occupancyDisplay(occupancy, false)}
+                    </div>`
+    )}
+        </div>`;
+  }
+  /** The account icons and, where there is room, the readable status. */
+  occupancyDisplay(occupancy, showLabel) {
+    const label = this.occupancyLabel(occupancy);
+    return b2`<span class="occupancy-indicator" title=${label} aria-label=${label}>
+            ${this.occupancyIcons(occupancy)} ${showLabel ? b2`<span class="occupancy-label">${label}</span>` : A}
+        </span>`;
+  }
+  occupancyIndicator(departure, showLabel = false) {
+    if (departure.cancelled) {
+      return A;
+    }
+    const carriage = occupancyBreakdowns(departure.occupancy_breakdowns).find((breakdown) => breakdown.type === "carriage");
+    if (this.isRailMode(departure.mode) && carriage?.items.length) {
+      const label = this.carriageDescription(carriage);
+      return b2`<span class="occupancy-indicator occupancy-carriage-indicator" title=${label} aria-label=${label}>
+                ${this.carriageIconRow(carriage)}
+            </span>`;
+    }
+    const occupancy = occupancyInfo(departure.occupancy);
+    return occupancy ? this.occupancyDisplay(occupancy, showLabel) : A;
   }
   delay(minutes) {
     if (minutes === 0) {
@@ -3523,8 +3734,68 @@ ${trouble.ids.join(", ")}`;
                 .meta {
                     display: flex;
                     align-items: center;
-                    gap: 6px;
+                    gap: 4px;
+                    min-width: 0;
+                    max-width: 100%;
+                    overflow: hidden;
                     line-height: 18px;
+                }
+
+                .occupancy-indicator {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    flex: none;
+                    font-size: 12px;
+                    line-height: 16px;
+                    white-space: nowrap;
+                    color: var(--secondary-text-color);
+                    --mdc-icon-size: 16px;
+                }
+
+                .occupancy-indicator ha-icon {
+                    display: flex;
+                    flex: none;
+                }
+
+                /* Eight-car train boards need to keep their carriage colours without running into the countdown or
+                   taking the destination away on a phone. Keep every carriage in the one row at a compact icon size. */
+                .occupancy-indicator.occupancy-carriage-indicator {
+                    flex: 0 1 auto;
+                    min-width: 0;
+                    max-width: 100%;
+                    overflow: hidden;
+                }
+
+                .occupancy-carriage-indicator .occupancy-carriages {
+                    min-width: 0;
+                    overflow: hidden;
+                }
+
+                .occupancy-carriage-indicator .occupancy-carriage-icon {
+                    width: 13px;
+                    --mdc-icon-size: 13px;
+                }
+
+                .occupancy-available {
+                    color: var(--success-color, #43a047);
+                }
+
+                .occupancy-few,
+                .occupancy-standing {
+                    color: var(--warning-color, #ffa600);
+                }
+
+                .occupancy-full {
+                    color: var(--error-color, #db4437);
+                }
+
+                .occupancy-unknown {
+                    color: var(--secondary-text-color);
+                }
+
+                .narrow .next .occupancy-label {
+                    display: none;
                 }
 
                 /* A line's end: how late it is and where it leaves from, never cut. Its own line height, so its two sizes of
@@ -3604,8 +3875,8 @@ ${trouble.ids.join(", ")}`;
 
                 .two-lines .row {
                     display: grid;
-                    grid-template-columns: auto auto minmax(0, 1fr) auto;
-                    grid-template-areas: "time badge icon end" ". headsign headsign headsign";
+                    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+                    grid-template-areas: "time badge occupancy icon end" ". headsign headsign headsign headsign";
                     gap: 0 10px;
                     padding: 5px 0;
                 }
@@ -3617,6 +3888,11 @@ ${trouble.ids.join(", ")}`;
                 .two-lines .row .badge {
                     grid-area: badge;
                     justify-self: start;
+                }
+
+                .two-lines .row .occupancy-indicator {
+                    grid-area: occupancy;
+                    align-self: center;
                 }
 
                 .two-lines .row .end {
@@ -3905,6 +4181,85 @@ ${trouble.ids.join(", ")}`;
                 .details dd {
                     margin: 0;
                     overflow-wrap: break-word;
+                }
+
+                .occupancy-details {
+                    padding-top: 2px;
+                }
+
+                .occupancy-carriages {
+                    display: flex;
+                    align-items: center;
+                    gap: 0;
+                    max-width: 100%;
+                    overflow-x: auto;
+                    white-space: nowrap;
+                }
+
+                .occupancy-carriage-icon {
+                    display: flex;
+                    align-items: center;
+                    flex: none;
+                    width: 20px;
+                    --mdc-icon-size: 18px;
+                }
+
+                .occupancy-segments {
+                    display: grid;
+                    gap: 4px;
+                }
+
+                .occupancy-segment {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    min-width: 0;
+                }
+
+                .occupancy-segment-name {
+                    min-width: 0;
+                    color: var(--secondary-text-color);
+                }
+
+                .occupancy-icons {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0;
+                    flex: none;
+                    white-space: nowrap;
+                }
+
+                .occupancy-icons ha-icon {
+                    display: flex;
+                    flex: none;
+                }
+
+                .occupancy-account-icon {
+                    width: 16px;
+                    --mdc-icon-size: 16px;
+                }
+
+                .occupancy-muted {
+                    color: var(--secondary-text-color);
+                    opacity: 0.4;
+                }
+
+                .look-rest-item.occupancy-available,
+                .look-rest-icon.occupancy-available {
+                    color: var(--success-color, #43a047);
+                }
+
+                .look-rest-item.occupancy-few,
+                .look-rest-item.occupancy-standing,
+                .look-rest-icon.occupancy-few,
+                .look-rest-icon.occupancy-standing {
+                    color: var(--warning-color, #ffa600);
+                }
+
+                .look-rest-item.occupancy-full,
+                .look-rest-icon.occupancy-full {
+                    color: var(--error-color, #db4437);
                 }
 
                 .details .live {

@@ -1,0 +1,4 @@
+services:
+  homeassistant:
+    volumes:
+      - ${HA_HARNESS_INTEGRATION_PATH:?Set HA_HARNESS_INTEGRATION_PATH to the integration directory}:/config/custom_components/transportnsw_timetables:ro
