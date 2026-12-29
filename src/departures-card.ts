@@ -1509,7 +1509,7 @@ export class DeparturesCard extends LitElement {
     /** A train or other service leaves from a platform; a plane uses a gate and a ship a berth. A landing plane is met in an area. */
     private platformLabel(departure: ShownDeparture): string {
         const labels: Record<string, string> = {
-            train: "common.platform",
+            train: "common.track",
             plane: departure.direction === "arrivals" ? "common.area" : "common.gate",
             ferry: "common.berth",
             ship: "common.berth",
