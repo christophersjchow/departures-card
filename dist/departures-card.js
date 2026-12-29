@@ -2254,7 +2254,8 @@ function shownPlatform(departure) {
 var DOORS = { departing: "mdi:arrow-up-circle-outline", arriving: "mdi:arrow-down-circle-outline" };
 var DIRECTION_ICONS = {
   plane: { departing: "mdi:airplane-takeoff", arriving: "mdi:airplane-landing" },
-  train: DOORS
+  train: DOORS,
+  metro: DOORS
 };
 var OWN_REMOVED_OPTIONS = ["full_texts", "show_notices"];
 var NOTHING_ICON = "mdi:timetable";

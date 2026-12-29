@@ -72,6 +72,7 @@ const DOORS = { departing: "mdi:arrow-up-circle-outline", arriving: "mdi:arrow-d
 const DIRECTION_ICONS: Record<string, { departing: string; arriving: string }> = {
     plane: { departing: "mdi:airplane-takeoff", arriving: "mdi:airplane-landing" },
     train: DOORS,
+    metro: DOORS,
 };
 
 /** The card's own options that 3.0.0 took away: full_texts for `destination`, show_notices for `notices`. */

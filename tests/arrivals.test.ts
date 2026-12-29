@@ -80,6 +80,11 @@ const TRAIN_ARRIVALS = {
     departures: [flight("ic11", 8, { mode: "train" }), flight("ic13", 38, { mode: "train" })],
     direction: "arrivals",
 } satisfies Sensor;
+const METRO = { departures: [flight("m1", 12, { mode: "metro" }), flight("m2", 42, { mode: "metro" })] } satisfies Sensor;
+const METRO_ARRIVALS = {
+    departures: [flight("m3", 8, { mode: "metro" }), flight("m4", 38, { mode: "metro" })],
+    direction: "arrivals",
+} satisfies Sensor;
 
 describe("arrivals and directions", () => {
     beforeEach(() => {
@@ -110,6 +115,8 @@ describe("arrivals and directions", () => {
         ["a station's departures, which state no direction", ["sensor.juna"], false, ["mdi:arrow-up-circle-outline"], []],
         ["a station's arrivals", ["sensor.junat_saapuvat"], false, ["mdi:arrow-down-circle-outline"], []],
         ["a station's departures that say so", ["sensor.junat_lahtevat"], false, ["mdi:arrow-up-circle-outline"], []],
+        ["a metro's departures", ["sensor.metro"], false, ["mdi:arrow-up-circle-outline"], []],
+        ["a metro's arrivals", ["sensor.metro_saapuvat"], false, ["mdi:arrow-down-circle-outline"], []],
         ["a direction the card doesn't know, as departures", ["sensor.juna_outo"], false, ["mdi:arrow-up-circle-outline"], []],
         [
             "a station's two sensors as two sections",
@@ -186,6 +193,8 @@ describe("arrivals and directions", () => {
             "sensor.juna": TRAINS,
             "sensor.junat_saapuvat": TRAIN_ARRIVALS,
             "sensor.junat_lahtevat": { ...TRAINS, direction: "departures" },
+            "sensor.metro": METRO,
+            "sensor.metro_saapuvat": METRO_ARRIVALS,
             // A source can write any direction, though the type knows only two.
             "sensor.juna_outo": { ...TRAINS, direction: "sideways" } as unknown as Sensor,
         });
