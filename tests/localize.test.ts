@@ -28,20 +28,14 @@ describe("languages", () => {
         expect(LANGUAGE_CODES).toContain("en");
     });
 
-    it.each(LANGUAGE_CODES.filter((code) => code !== "en" && !code.includes("-")))(
-        "%s has the same keys as English",
-        (code) => {
-            expect(keys(language(code)).sort()).toEqual(keys(language("en")).sort());
-        },
-    );
+    it.each(LANGUAGE_CODES.filter((code) => code !== "en" && !code.includes("-")))("%s has the same keys as English", (code) => {
+        expect(keys(language(code)).sort()).toEqual(keys(language("en")).sort());
+    });
 
-    it.each(LANGUAGE_CODES.filter((code) => code.includes("-")))(
-        "%s only overrides English translation keys",
-        (code) => {
-            const english = new Set(keys(language("en")));
-            expect(keys(language(code)).every((key) => english.has(key))).toBe(true);
-        },
-    );
+    it.each(LANGUAGE_CODES.filter((code) => code.includes("-")))("%s only overrides English translation keys", (code) => {
+        const english = new Set(keys(language("en")));
+        expect(keys(language(code)).every((key) => english.has(key))).toBe(true);
+    });
 
     it("fall back to English for a language with no file, and to the key for a text nobody has", () => {
         expect(translate("fi", "common.name")).toBe("Lähdöt");
