@@ -413,7 +413,7 @@ describe("departures-card", () => {
         ["plane", "fi", "Portti"],
         ["bus", "fi", "Laituri"],
         ["funicular", "fi", "Laituri"],
-        ["train", "en", "Track"],
+        ["train", "en", "Platform"],
         ["plane", "en", "Gate"],
         ["bus", "en", "Platform"],
         ["ship", "en", "Berth"],
