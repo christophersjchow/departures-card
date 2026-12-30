@@ -1,5 +1,7 @@
-node_modules/
+node_modules
 coverage/
 .idea/
 .vscode/settings.json
 *.log
+tests/home-assistant/data/
+artifacts/ha-screenshots/

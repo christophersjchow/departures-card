@@ -6,7 +6,7 @@
             "attributes": {
                 "friendly_name": "Keskustori",
                 "device_class": "timestamp",
-                "departures_version": 1,
+                "departures_version": 2,
                 "stop_name": "Keskustori",
                 "stop_code": "0001",
                 "attribution": "Digitransit, CC BY 4.0",
@@ -60,7 +60,7 @@
             "attributes": {
                 "friendly_name": "Hämeenkatu",
                 "device_class": "timestamp",
-                "departures_version": 1,
+                "departures_version": 2,
                 "stop_name": "Hämeenkatu",
                 "stop_code": "0002",
                 "attribution": "Digitransit, CC BY 4.0",
@@ -116,7 +116,7 @@
             "attributes": {
                 "friendly_name": "Tampere",
                 "device_class": "timestamp",
-                "departures_version": 1,
+                "departures_version": 2,
                 "stop_name": "Tampere",
                 "stop_id": "TPE",
                 "attribution": "Fintraffic / digitraffic.fi, CC BY 4.0",
@@ -171,7 +171,7 @@
             "attributes": {
                 "friendly_name": "Helsinki",
                 "device_class": "timestamp",
-                "departures_version": 1,
+                "departures_version": 2,
                 "direction": "departures",
                 "stop_id": "HEL",
                 "stop_name": "Helsinki",
@@ -225,7 +225,7 @@
             "attributes": {
                 "friendly_name": "Helsinki arrivals",
                 "device_class": "timestamp",
-                "departures_version": 1,
+                "departures_version": 2,
                 "direction": "arrivals",
                 "stop_id": "HEL",
                 "stop_name": "Helsinki",

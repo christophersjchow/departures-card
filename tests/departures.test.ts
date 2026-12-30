@@ -6,7 +6,10 @@ import {
     dayLabel,
     delayMinutes,
     departuresSensors,
+    isDeparturesSensor,
     minutesUntil,
+    occupancyBreakdowns,
+    occupancyInfo,
     sectionsOf,
     shownDepartures,
     visibleDepartures,
@@ -32,7 +35,7 @@ function departure(id: string, minutes: number, extra: Partial<ShownDeparture> =
 }
 
 function sensor(departures: unknown[], direction?: Direction): HassEntity {
-    return { entity_id: "sensor.x", state: "", last_changed: "", attributes: { departures_version: 1, departures, direction } };
+    return { entity_id: "sensor.x", state: "", last_changed: "", attributes: { departures_version: 2, departures, direction } };
 }
 
 describe("visibleDepartures", () => {
@@ -139,12 +142,22 @@ describe("sections", () => {
         const sensor = (attributes: Record<string, unknown>) => ({ entity_id: "", state: "", last_changed: "", attributes });
         const hass: HomeAssistant = {
             states: {
-                "sensor.kauppatori": sensor({ departures_version: 1, departures: [] }),
-                "sensor.future": sensor({ departures_version: 2, departures: [] }),
+                "sensor.kauppatori": sensor({ departures_version: 2, departures: [] }),
+                "sensor.future": sensor({ departures_version: 3, departures: [] }),
                 "sensor.kitchen": sensor({}),
             },
         };
         expect(departuresSensors(hass)).toEqual(["sensor.kauppatori"]);
+    });
+
+    it("keeps version 1 sensors visible while version 2 sources migrate", () => {
+        const legacy = {
+            entity_id: "sensor.legacy",
+            state: "",
+            last_changed: "",
+            attributes: { departures_version: 1, departures: [] },
+        };
+        expect(isDeparturesSensor(legacy)).toBe(true);
     });
 });
 
@@ -172,5 +185,38 @@ describe("shownDepartures", () => {
     it("takes the sensor's direction, and departures when it says none", () => {
         expect(shownDepartures("sensor.a", sensor([departure("x", 5)], "arrivals"), false)[0].direction).toBe("arrivals");
         expect(shownDepartures("sensor.a", sensor([departure("x", 5)]), false)[0].direction).toBe("departures");
+    });
+});
+
+describe("occupancyBreakdowns", () => {
+    it("uses source labels and normalized occupancy levels in source order", () => {
+        expect(
+            occupancyBreakdowns([
+                {
+                    type: "carriage",
+                    label: "Carriages",
+                    items: [
+                        { id: "1", label: "Carriage 1", occupancy: "low" },
+                        { id: "2", label: "Carriage 2", occupancy: "moderate" },
+                        { id: "3", label: "Rear", occupancy: "full" },
+                    ],
+                },
+            ]).flatMap(({ items }) => items.map(({ carriage, occupancy }) => [carriage, occupancy.tone])),
+        ).toEqual([
+            ["Carriage 1", "available"],
+            ["Carriage 2", "few"],
+            ["Rear", "full"],
+        ]);
+    });
+
+    it("accepts only normalized occupancy values", () => {
+        expect(occupancyInfo("low")?.tone).toBe("available");
+        expect(occupancyInfo("moderate")?.tone).toBe("few");
+        expect(occupancyInfo("high")?.tone).toBe("standing");
+        expect(occupancyInfo("very_high")?.tone).toBe("full");
+        expect(occupancyInfo("full")?.tone).toBe("full");
+        expect(occupancyInfo("unknown")?.tone).toBe("unknown");
+        expect(occupancyInfo(3)).toBeUndefined();
+        expect(occupancyInfo("MANY_SEATS_AVAILABLE")).toBeUndefined();
     });
 });

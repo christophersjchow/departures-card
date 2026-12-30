@@ -10,7 +10,7 @@ var __decorateClass = (decorators, target, key, kind) => {
   return result;
 };
 
-// ../departures-card/node_modules/@lit/reactive-element/css-tag.js
+// node_modules/@lit/reactive-element/css-tag.js
 var t = globalThis;
 var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype;
 var s = /* @__PURE__ */ Symbol();
@@ -55,7 +55,7 @@ var c = e ? (t6) => t6 : (t6) => t6 instanceof CSSStyleSheet ? ((t7) => {
   return r(e6);
 })(t6) : t6;
 
-// ../departures-card/node_modules/@lit/reactive-element/reactive-element.js
+// node_modules/@lit/reactive-element/reactive-element.js
 var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
 var a = globalThis;
 var c2 = a.trustedTypes;
@@ -277,7 +277,7 @@ var y = class extends HTMLElement {
 };
 y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProperties")] = /* @__PURE__ */ new Map(), y[d("finalized")] = /* @__PURE__ */ new Map(), p?.({ ReactiveElement: y }), (a.reactiveElementVersions ?? (a.reactiveElementVersions = [])).push("2.1.2");
 
-// ../departures-card/node_modules/lit-html/lit-html.js
+// node_modules/lit-html/lit-html.js
 var t2 = globalThis;
 var i3 = (t6) => t6;
 var s2 = t2.trustedTypes;
@@ -532,7 +532,7 @@ var D = (t6, i7, s5) => {
   return h4._$AI(t6), h4;
 };
 
-// ../departures-card/node_modules/lit-element/lit-element.js
+// node_modules/lit-element/lit-element.js
 var s3 = globalThis;
 var i4 = class extends y {
   constructor() {
@@ -562,14 +562,14 @@ var o4 = s3.litElementPolyfillSupport;
 o4?.({ LitElement: i4 });
 (s3.litElementVersions ?? (s3.litElementVersions = [])).push("4.2.2");
 
-// ../departures-card/node_modules/@lit/reactive-element/decorators/custom-element.js
+// node_modules/@lit/reactive-element/decorators/custom-element.js
 var t3 = (t6) => (e6, o6) => {
   void 0 !== o6 ? o6.addInitializer(() => {
     customElements.define(t6, e6);
   }) : customElements.define(t6, e6);
 };
 
-// ../departures-card/node_modules/@lit/reactive-element/decorators/property.js
+// node_modules/@lit/reactive-element/decorators/property.js
 var o5 = { attribute: true, type: String, converter: u, reflect: false, hasChanged: f };
 var r4 = (t6 = o5, e6, r6) => {
   const { kind: n5, metadata: i7 } = r6;
@@ -599,12 +599,12 @@ function n4(t6) {
   })(t6, e6, o6);
 }
 
-// ../departures-card/node_modules/@lit/reactive-element/decorators/state.js
+// node_modules/@lit/reactive-element/decorators/state.js
 function r5(r6) {
   return n4({ ...r6, state: true, attribute: false });
 }
 
-// ../departures-card/node_modules/lit-html/directive.js
+// node_modules/lit-html/directive.js
 var t4 = { ATTRIBUTE: 1, CHILD: 2, PROPERTY: 3, BOOLEAN_ATTRIBUTE: 4, EVENT: 5, ELEMENT: 6 };
 var e5 = (t6) => (...e6) => ({ _$litDirective$: t6, values: e6 });
 var i5 = class {
@@ -624,7 +624,7 @@ var i5 = class {
   }
 };
 
-// ../departures-card/node_modules/lit-html/directive-helpers.js
+// node_modules/lit-html/directive-helpers.js
 var { I: t5 } = j;
 var i6 = (o6) => o6;
 var s4 = () => document.createComment("");
@@ -657,7 +657,7 @@ var h3 = (o6) => {
   o6._$AR(), o6._$AA.remove();
 };
 
-// ../departures-card/node_modules/lit-html/directives/repeat.js
+// node_modules/lit-html/directives/repeat.js
 var u4 = (e6, s5, t6) => {
   const r6 = /* @__PURE__ */ new Map();
   for (let l3 = s5; l3 <= t6; l3++) r6.set(e6[l3], l3);
@@ -712,7 +712,7 @@ var c4 = e5(class extends i5 {
 
 // src/const.ts
 var CARD_VERSION = "3.0.0";
-var DEPARTURES_VERSION = 1;
+var DEPARTURES_VERSION = 2;
 var DEFAULT_DEPARTURES = 4;
 var GONE_AFTER_MS = 6e4;
 var ARRIVED_KEPT_MS = 30 * 6e4;
@@ -739,6 +739,17 @@ var MODE_COLORS = {
   other: "var(--departures-other-color, #5f6b76)"
 };
 
+// src/types.ts
+var ICON_MODES = ["auto", "custom"];
+function iconModeOf(config) {
+  return config.icon_mode ?? (config.icon ? "custom" : "auto");
+}
+var LAYOUTS = ["full", "compact", "line"];
+var DESTINATIONS = ["same_line", "own_line"];
+var NOTICE_MODES = ["shown", "button", "hidden"];
+var DEFAULT_TIME_DISPLAYS = ["clock", "relative"];
+var OCCUPANCY_LEVELS = ["empty", "low", "moderate", "high", "very_high", "full", "unknown"];
+
 // src/departures.ts
 function sectionsOf(entities) {
   return (entities ?? []).map((entry) => typeof entry === "string" ? { entity: entry } : entry).filter((section) => typeof section?.entity === "string" && section.entity !== "");
@@ -747,7 +758,8 @@ function stopNotices(value) {
   return Array.isArray(value) ? value.filter((notice) => typeof notice === "string" && notice.trim() !== "") : [];
 }
 function isDeparturesSensor(entity) {
-  return entity?.attributes?.departures_version === DEPARTURES_VERSION && Array.isArray(entity.attributes.departures);
+  const version = entity?.attributes?.departures_version;
+  return !!entity && (version === 1 || version === DEPARTURES_VERSION) && Array.isArray(entity.attributes.departures);
 }
 function statedDirection(entity) {
   const direction = entity?.attributes?.direction;
@@ -764,6 +776,48 @@ function shownDepartures(entityId, entity, withEntity) {
 }
 function departuresSensors(hass) {
   return Object.keys(hass.states).filter((id) => isDeparturesSensor(hass.states[id])).sort();
+}
+var OCCUPANCY_INFO = {
+  empty: { translationKey: "common.occupancy_empty", tone: "available" },
+  low: { translationKey: "common.occupancy_low", tone: "available" },
+  moderate: { translationKey: "common.occupancy_moderate", tone: "few" },
+  high: { translationKey: "common.occupancy_high", tone: "standing" },
+  very_high: { translationKey: "common.occupancy_very_high", tone: "full" },
+  full: { translationKey: "common.occupancy_full", tone: "full" },
+  unknown: { translationKey: "common.occupancy_unknown", tone: "unknown" }
+};
+function occupancyInfo(value) {
+  return typeof value === "string" && OCCUPANCY_LEVELS.includes(value) ? OCCUPANCY_INFO[value] : void 0;
+}
+function occupancyBreakdowns(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((rawGroup) => {
+    if (typeof rawGroup !== "object" || rawGroup === null || Array.isArray(rawGroup)) {
+      return [];
+    }
+    const group = rawGroup;
+    const type = typeof group.type === "string" ? group.type.trim().toLowerCase() : "";
+    const label = typeof group.label === "string" ? group.label.trim() : "";
+    if (!type || !label || !Array.isArray(group.items)) {
+      return [];
+    }
+    const items = group.items.flatMap((rawItem, index) => {
+      if (typeof rawItem !== "object" || rawItem === null || Array.isArray(rawItem)) {
+        return [];
+      }
+      const item = rawItem;
+      const occupancy = occupancyInfo(item.occupancy);
+      if (!occupancy) {
+        return [];
+      }
+      const itemLabel = typeof item.label === "string" ? item.label.trim() : "";
+      const id = typeof item.id === "string" || typeof item.id === "number" ? String(item.id) : "";
+      return [{ carriage: itemLabel || id || String(index + 1), occupancy }];
+    });
+    return items.length ? [{ type, label, items }] : [];
+  });
 }
 function visibleDepartures(departures, now, count, showCancelled) {
   const upcoming = departures.filter(
@@ -865,12 +919,12 @@ var en_default = {
     invalid_title: "Invalid title. It must be text.",
     invalid_icon: "Invalid icon. It must be text, such as mdi:bus.",
     invalid_icon_mode: "Invalid icon_mode. It must be auto or custom.",
-    invalid_time_display: "Invalid default_time_display. It must be clock or relative.",
     invalid_departures: "Invalid configuration. The number of departures must be a whole number, at least 1.",
     removed_options: "These options are no longer in use, {options}. Remove them. The README's section on upgrading tells more.",
     invalid_layout: "Invalid layout. It must be full, compact or line.",
     invalid_destination: "Invalid destination. It must be same_line or own_line.",
     invalid_notices: "Invalid notices. It must be shown, button or hidden.",
+    invalid_time_display: "Invalid default_time_display. It must be clock or relative.",
     invalid_rows: "Invalid rows. It must be a whole number of at least {min}.",
     invalid_height: "Invalid height. It must be a number of pixels, at least {min}.",
     stops: "Stops",
@@ -907,7 +961,21 @@ var en_default = {
     on_time: "On time",
     close: "Close",
     notices: "Notices",
-    then: "then"
+    then: "then",
+    occupancy: "Occupancy",
+    carriages: "Carriages",
+    carriage: "Carriage",
+    occupancy_empty: "Empty",
+    occupancy_low: "Low occupancy",
+    occupancy_moderate: "Moderate occupancy",
+    occupancy_high: "High occupancy",
+    occupancy_very_high: "Very high occupancy",
+    occupancy_full: "Full",
+    occupancy_unknown: "Occupancy unavailable",
+    decks: "Decks",
+    deck: "Deck",
+    sections: "Sections",
+    section: "Section"
   },
   editor: {
     layout: "Layout",
@@ -933,7 +1001,7 @@ var en_default = {
     departures_helper: "Per stop, or in total when the stops are one list. Arrivals show at most the latest two that have come in or were cancelled.",
     show_cancelled: "Show cancelled departures",
     default_time_display: "Default time display",
-    default_time_display_helper: "Choose which format departure times start with. Tap a departure time to switch that trip between clock and relative time. The main countdown follows this setting; popup details always show exact times.",
+    default_time_display_helper: "Choose the starting format for departure times. Tap any departure time to switch all departure times and countdowns on the card between clock and relative time. Popup details always show exact times.",
     default_time_display_clock: "Clock time",
     default_time_display_relative: "Relative time",
     notices: "Notices",
@@ -959,12 +1027,12 @@ var fi_default = {
     invalid_title: "Virheellinen otsikko (title). Sen on oltava teksti\xE4.",
     invalid_icon: "Virheellinen kuvake (icon). Sen on oltava teksti\xE4, esimerkiksi mdi:bus.",
     invalid_icon_mode: "Virheellinen kuvakkeen valinta (icon_mode). Sen on oltava auto tai custom.",
-    invalid_time_display: "Virheellinen oletusaikan\xE4ytt\xF6 (default_time_display). Sen on oltava clock tai relative.",
     invalid_departures: "Virheellinen konfiguraatio. L\xE4ht\xF6jen m\xE4\xE4r\xE4n pit\xE4\xE4 olla kokonaisluku, v\xE4hint\xE4\xE4n 1.",
     removed_options: "N\xE4m\xE4 asetukset eiv\xE4t ole en\xE4\xE4 k\xE4yt\xF6ss\xE4, {options}. Poista ne. README kertoo lis\xE4\xE4 p\xE4ivitt\xE4misest\xE4.",
     invalid_layout: "Virheellinen asettelu (layout). Sen on oltava full, compact tai line.",
     invalid_destination: "Virheellinen m\xE4\xE4r\xE4np\xE4\xE4n paikka (destination). Sen on oltava same_line tai own_line.",
     invalid_notices: "Virheellinen tiedotteiden n\xE4ytt\xF6tapa (notices). Sen on oltava shown, button tai hidden.",
+    invalid_time_display: "Virheellinen oletusaikan\xE4ytt\xF6 (default_time_display). Sen on oltava clock tai relative.",
     invalid_rows: "Virheellinen rivim\xE4\xE4r\xE4 (rows). Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n {min}.",
     invalid_height: "Virheellinen korkeus (height). Sen on oltava luku pikselein\xE4, v\xE4hint\xE4\xE4n {min}.",
     stops: "Pys\xE4kit",
@@ -1001,7 +1069,21 @@ var fi_default = {
     on_time: "Aikataulussa",
     close: "Sulje",
     notices: "Tiedotteet",
-    then: "sitten"
+    then: "sitten",
+    occupancy: "Matkustajam\xE4\xE4r\xE4",
+    carriages: "Vaunut",
+    carriage: "Vaunu",
+    occupancy_empty: "Tyhj\xE4",
+    occupancy_low: "V\xE4h\xE4n matkustajia",
+    occupancy_moderate: "Kohtalaisesti matkustajia",
+    occupancy_high: "Paljon matkustajia",
+    occupancy_very_high: "Eritt\xE4in paljon matkustajia",
+    occupancy_full: "T\xE4ynn\xE4",
+    occupancy_unknown: "Ei tietoa matkustajam\xE4\xE4r\xE4st\xE4",
+    decks: "Kannet",
+    deck: "Kansi",
+    sections: "Osat",
+    section: "Osa"
   },
   editor: {
     layout: "Asettelu",
@@ -1027,7 +1109,7 @@ var fi_default = {
     departures_helper: "Pys\xE4kki\xE4 kohden, tai yhteens\xE4, kun pys\xE4kit ovat yhten\xE4 listana. Saapuvissa n\xE4ytet\xE4\xE4n enint\xE4\xE4n kaksi viimeksi saapunutta tai peruttua.",
     show_cancelled: "N\xE4yt\xE4 perutut l\xE4hd\xF6t",
     default_time_display: "Oletusaikan\xE4ytt\xF6",
-    default_time_display_helper: "Valitse, miss\xE4 muodossa l\xE4ht\xF6ajat n\xE4ytet\xE4\xE4n aluksi. Napauta l\xE4ht\xF6aikaa vaihtaaksesi vuoron kellonajan ja suhteellisen ajan v\xE4lill\xE4. P\xE4\xE4asiallinen l\xE4ht\xF6laskenta noudattaa t\xE4t\xE4 asetusta; tarkat ajat n\xE4kyv\xE4t aina ponnahdusikkunassa.",
+    default_time_display_helper: "Valitse l\xE4ht\xF6aikojen alkuper\xE4inen n\xE4ytt\xF6muoto. Napauta mit\xE4 tahansa l\xE4ht\xF6aikaa, niin kaikki kortin l\xE4ht\xF6ajat ja l\xE4ht\xF6laskennat vaihtuvat kellonajan ja suhteellisen ajan v\xE4lill\xE4. Ponnahdusikkunassa n\xE4ytet\xE4\xE4n aina tarkat ajat.",
     default_time_display_clock: "Kellonaika",
     default_time_display_relative: "Suhteellinen aika",
     notices: "Tiedotteet",
@@ -1077,16 +1159,6 @@ function read(table, key) {
 function browserLanguage() {
   return document.documentElement.lang || navigator.language || "en";
 }
-
-// src/types.ts
-var ICON_MODES = ["auto", "custom"];
-function iconModeOf(config) {
-  return config.icon_mode ?? (config.icon ? "custom" : "auto");
-}
-var LAYOUTS = ["full", "compact", "line"];
-var DESTINATIONS = ["same_line", "own_line"];
-var NOTICE_MODES = ["shown", "button", "hidden"];
-var DEFAULT_TIME_DISPLAYS = ["clock", "relative"];
 
 // src/editor.ts
 var DEFAULTS = {
@@ -1853,6 +1925,18 @@ var lookLine = /* @__PURE__ */ (() => i`
         display: flex;
     }
 
+    .look-rest-icon-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 0;
+        white-space: nowrap;
+    }
+
+    .look-rest-icon-group .look-rest-icon {
+        margin-inline-end: 0;
+        flex: none;
+    }
+
     /* A part that is only an icon, in the words before the rest. */
     .look-rest-icon {
         display: inline-flex;
@@ -1877,27 +1961,31 @@ var lookLine = /* @__PURE__ */ (() => i`
 function lineRest(parts, fit) {
   const icon = (part) => {
     const title = part.title ?? part.long ?? "";
-    return b2`<ha-icon
-            class="look-rest-icon ${part.tone ?? ""}"
-            icon=${part.icon ?? ""}
-            title=${title}
-            aria-label=${title}
-        ></ha-icon>`;
+    return part.iconGroup?.length ? b2`<span class="look-rest-icon-group look-rest-icon" title=${title} aria-label=${title}>
+                  ${part.iconGroup.map(({ icon: icon2, tone }) => b2`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon2}></ha-icon>`)}
+              </span>` : b2`<ha-icon
+                  class="look-rest-icon ${part.tone ?? ""}"
+                  icon=${part.icon ?? ""}
+                  title=${title}
+                  aria-label=${title}
+              ></ha-icon>`;
   };
   const worded = parts.filter((part) => part.long);
   return b2`<span class="look-line-rest">
         <span class="look-rest-long" aria-hidden=${fit.rest === "words" ? "false" : "true"}
-            >${parts.filter((part) => !part.long && part.icon).map(icon)}${worded.map(
+            >${parts.filter((part) => !part.long && (part.icon || part.iconGroup?.length)).map(icon)}${worded.map(
     (part, index) => b2`${index ? " \xB7 " : ""}<span class=${part.tone ?? ""} title=${part.title ?? A}>${part.long}</span>`
   )}</span
         >
         <span class="look-rest-short" aria-hidden=${fit.rest === "icons" ? "false" : "true"}>
-            ${parts.filter((part) => part.icon && !part.minor).map(
+            ${parts.filter((part) => (part.icon || part.iconGroup?.length) && !part.minor).map(
     (part) => part.long || part.short !== void 0 ? b2`<span
                               class="look-rest-item ${part.tone ?? ""}"
                               title=${part.title ?? part.long ?? ""}
                               aria-label=${part.title ?? part.long ?? ""}
-                              ><ha-icon icon=${part.icon}></ha-icon>${part.short ?? A}</span
+                              >${part.iconGroup?.length ? b2`<span class="look-rest-icon-group" aria-hidden="true">
+                                            ${part.iconGroup.map(({ icon: icon2, tone }) => b2`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon2}></ha-icon>`)}
+                                        </span>` : b2`<ha-icon icon=${part.icon}></ha-icon>`}${part.short ?? A}</span
                           >` : icon(part)
   )}
         </span>
@@ -2172,7 +2260,7 @@ var DeparturesCard = class extends i4 {
     this.narrow = false;
     this.lineFit = { rest: "words", label: true };
     this.subBelow = false;
-    this.toggledTimes = /* @__PURE__ */ new Set();
+    this.showRelativeTimes = false;
     /** The departures drawn, by their keys, for the popup. */
     this.shown = /* @__PURE__ */ new Map();
     /** The stops' notices behind their buttons, by their popups' keys. */
@@ -2249,7 +2337,7 @@ var DeparturesCard = class extends i4 {
     if (full && !validHeight(config, MIN_ROWS)) {
       throw new Error(translate(browserLanguage(), "common.invalid_height").replace("{min}", String(rowsHeight(MIN_ROWS))));
     }
-    this.toggledTimes = /* @__PURE__ */ new Set();
+    this.showRelativeTimes = config.default_time_display === "relative";
     this.config = { ...config, entities };
   }
   /** One list only from two different sensors or more: one sensor given twice has nothing to merge. */
@@ -2766,7 +2854,10 @@ var DeparturesCard = class extends i4 {
                         >${this.destination(departure, true, mixed, !beside)}</span
                     >
                     <span class="meta"
-                        >${beside ? this.statusIcon(departure, true, mixed) : A}${this.live(departure)}${this.end(departure, true)}</span
+                        >${beside ? this.statusIcon(departure, true, mixed) : A}${this.live(departure)}${this.end(
+      departure,
+      true
+    )}${this.occupancyIndicator(departure, true)}</span
                     >
                 </span>
             </button>
@@ -2781,13 +2872,14 @@ var DeparturesCard = class extends i4 {
     const arrived = !cancelled && !!departure.arrived;
     const beside = this.config?.destination === "own_line";
     const details = b2`
-            ${this.end(departure)} ${this.badge(departure, "small")} ${beside ? this.statusIcon(departure, mixed, mixed) : A}
+            ${this.end(departure)} ${this.badge(departure, "small")} ${this.occupancyIndicator(departure)}
+            ${beside ? this.statusIcon(departure, mixed, mixed) : A}
             <span class="headsign" title=${departure.headsign ?? A}>${this.destination(departure, mixed, mixed, !beside)}</span>
         `;
     if (!cancelled) {
       return b2`
                 <div class="row toggling-time ${arrived ? "came-in" : ""}">
-                    ${this.timeToggle(departure, key)}
+                    ${this.timeToggle(departure)}
                     <button class="row-details" @click=${(event) => this.showDetails(key, event.currentTarget)}>
                         ${details}
                     </button>
@@ -2800,29 +2892,24 @@ var DeparturesCard = class extends i4 {
                 @click=${(event) => this.showDetails(key, event.currentTarget)}
             >
                 ${this.end(departure)}
-                <span class="time">${cancelled ? this.when(departure.scheduled, true) : this.when(departure.estimated)}</span>
-                ${details}
+                <span class="time">${this.when(cancelled ? departure.scheduled : departure.estimated, cancelled)}</span>
+                ${this.badge(departure, "small")} ${this.occupancyIndicator(departure)}
+                ${beside ? this.statusIcon(departure, mixed, mixed) : A}
+                <span class="headsign" title=${departure.headsign ?? A}>${this.destination(departure, mixed, mixed, !beside)}</span>
             </button>
         `;
   }
-  /** Switch one departure between its localized relative time and its estimated clock time. */
-  toggleTime(key) {
-    const toggledTimes = new Set(this.toggledTimes);
-    if (toggledTimes.has(key)) {
-      toggledTimes.delete(key);
-    } else {
-      toggledTimes.add(key);
-    }
-    this.toggledTimes = toggledTimes;
+  /** Switch every departure time on the card between its localized relative time and its clock time. */
+  toggleTimeDisplay() {
+    this.showRelativeTimes = !this.showRelativeTimes;
   }
-  /** A departure's current time and an accessible action to switch between relative and clock time. */
-  timeToggle(departure, key, className = "time-toggle") {
-    const defaultClock = this.config?.default_time_display !== "relative";
-    const showingClock = this.toggledTimes.has(key) ? !defaultClock : defaultClock;
+  /** A departure's current time and an accessible action to switch all times between relative and clock formats. */
+  timeToggle(departure, className = "time-toggle") {
+    const showingClock = !this.showRelativeTimes;
     const time = showingClock ? this.when(departure.estimated) : this.relativeTime(departure.estimated);
     const action = this.text(showingClock ? "common.show_relative_time" : "common.show_clock_time");
     const classes = className === "time-toggle" ? className : `${className} time-toggle`;
-    return b2`<button class=${classes} title=${action} aria-label=${`${time}; ${action}`} @click=${() => this.toggleTime(key)}>
+    return b2`<button class=${classes} title=${action} aria-label=${`${time}; ${action}`} @click=${() => this.toggleTimeDisplay()}>
             ${time}
         </button>`;
   }
@@ -2903,6 +2990,10 @@ var DeparturesCard = class extends i4 {
   detailsOf({ departure, attribution }) {
     const cancelled = !!departure.cancelled;
     const landed = !cancelled && !!departure.arrived;
+    const breakdowns = cancelled ? [] : occupancyBreakdowns(departure.occupancy_breakdowns);
+    const carriageBreakdown = breakdowns.find((breakdown) => breakdown.type === "carriage");
+    const hasCarriageOccupancy = !cancelled && this.isRailMode(departure.mode) && !!carriageBreakdown?.items.length;
+    const occupancy = cancelled || hasCarriageOccupancy ? void 0 : occupancyInfo(departure.occupancy);
     const words = [];
     if (cancelled) {
       words.push(b2`<span class="alert">${this.text("common.cancelled")}</span>`);
@@ -2927,6 +3018,14 @@ var DeparturesCard = class extends i4 {
                 <dd>${this.when(departure.scheduled)}</dd>
                 ${!cancelled && departure.realtime ? b2`<dt>${this.text("common.estimated")}</dt>
                               <dd>${this.live(departure)} ${this.when(departure.estimated)} ${this.delay(delayMinutes(departure))}</dd>` : A}
+                ${occupancy ? b2`<dt>${this.text("common.occupancy")}</dt>
+                              <dd>${this.occupancyDisplay(occupancy, true)}</dd>` : A}
+                ${breakdowns.map(
+      (breakdown) => b2`<dt>${breakdown.label}</dt>
+                            <dd class="occupancy-details">
+                                ${breakdown.type === "carriage" && this.isRailMode(departure.mode) ? this.carriageIconRow(breakdown) : this.occupancySegments(breakdown)}
+                            </dd>`
+    )}
                 ${!cancelled && departure.platform ? b2`<dt>${this.platformLabel(departure)}</dt>
                               <dd>${departure.platform}</dd>` : A}
             </dl>
@@ -3028,23 +3127,22 @@ var DeparturesCard = class extends i4 {
       return this.emptyRow(stop, sub);
     }
     const details = b2`
-            ${this.badge(next, "large")}
+            ${this.badge(next, "large")} ${this.occupancyIndicator(next)}
             <span class="c-what">
                 <span class="c-dest" title=${next.headsign ?? A}>${next.headsign ?? ""}</span>
                 ${sub ? b2`<span class="c-sub" title=${sub}>${sub}</span>` : A}
             </span>
             ${this.alert(stop.troubles)}
         `;
-    const thenKey = then ? `${stop.keyEntity}#${then.key}` : void 0;
     return b2`
             <div class="c-row">
                 <button class="c-row-details" @click=${(event) => this.showDetails(key, event.currentTarget)}>
                     ${details}
                 </button>
                 <span class="c-when">
-                    ${this.timeToggle(next, key, "c-count")}
+                    ${this.timeToggle(next, "c-count")}
                     <span class="c-then">
-                        ${then ? b2`${this.text("common.then")} ${this.timeToggle(then, thenKey, "c-then-time")}` : A}
+                        ${then ? b2`${this.text("common.then")} ${this.timeToggle(then, "c-then-time")}` : A}
                     </span>
                 </span>
             </div>
@@ -3070,6 +3168,22 @@ var DeparturesCard = class extends i4 {
             </ha-card>`;
     }
     const others = picks.filter((pick, index) => index !== first && pick.next).map((pick) => pick.next);
+    const carriage = occupancyBreakdowns(next.occupancy_breakdowns).find((breakdown) => breakdown.type === "carriage");
+    const hasCarriageOccupancy = this.isRailMode(next.mode) && !!carriage?.items.length;
+    const occupancy = hasCarriageOccupancy ? void 0 : occupancyInfo(next.occupancy);
+    const occupancyParts = hasCarriageOccupancy && carriage ? [
+      {
+        long: carriage.label,
+        iconGroup: this.carriageIconGroup(carriage.items),
+        title: this.carriageDescription(carriage)
+      }
+    ] : occupancy ? [
+      {
+        long: this.occupancyLabel(occupancy),
+        iconGroup: this.accountIconGroup(occupancy),
+        title: this.occupancyLabel(occupancy)
+      }
+    ] : [];
     const parts = others.length ? others.map((other) => ({
       long: `${other.headsign ?? ""} ${this.countdownText(other)}`.trim(),
       short: this.countdownText(other),
@@ -3079,13 +3193,13 @@ var DeparturesCard = class extends i4 {
             ${this.headerIcon(next)}
             <span class="look-line-main" title=${next.headsign ?? A}>${next.headsign ?? ""}</span>
         `;
-    const rest = lineRest([...alerts, ...parts], this.lineFit);
+    const rest = lineRest([...alerts, ...occupancyParts, ...parts], this.lineFit);
     return b2`<ha-card class="line">
             <div class="l-row look-line ${fit}">
                 <button class="l-row-details" @click=${(event) => this.showDetails(key, event.currentTarget)}>
                     ${details}
                 </button>
-                ${this.timeToggle(next, key, "l-count")} ${rest}
+                ${this.timeToggle(next, "l-count")} ${rest}
             </div>
         </ha-card>`;
   }
@@ -3130,16 +3244,16 @@ var DeparturesCard = class extends i4 {
     return `${this.troubleText(trouble)}
 ${trouble.ids.join(", ")}`;
   }
-  /** How soon a departure leaves: "now", minutes under an hour, otherwise its clock time with its day when not today. */
+  /** How soon a departure leaves, in the selected time display. */
   countdown(departure) {
-    if (this.config?.default_time_display === "relative") {
+    if (this.showRelativeTimes) {
       return this.relativeTime(departure.estimated);
     }
     const minutes = minutesUntil(departure.estimated, Date.now());
     return minutes === null ? this.when(departure.estimated) : minutes < 1 ? this.text("common.now") : b2`${minutes}<span class="unit"> ${this.text("common.min")}</span>`;
   }
   countdownText(departure) {
-    if (this.config?.default_time_display === "relative") {
+    if (this.showRelativeTimes) {
       return this.relativeTime(departure.estimated);
     }
     const minutes = minutesUntil(departure.estimated, Date.now());
@@ -3186,6 +3300,97 @@ ${trouble.ids.join(", ")}`;
   }
   live(departure) {
     return departure.realtime ? b2`<ha-icon class="live" icon="mdi:access-point" title="${this.text("common.realtime")}"></ha-icon>` : A;
+  }
+  /** A translated label for a known occupancy level, or a readable source value otherwise. */
+  occupancyLabel(occupancy) {
+    return this.text(occupancy.translationKey);
+  }
+  /** Three people icons encode the normalized occupancy scale. */
+  accountIconGroup(occupancy) {
+    const activeByTone = {
+      available: 1,
+      few: 2,
+      standing: 2,
+      full: 3,
+      unknown: 0
+    };
+    const active = activeByTone[occupancy.tone];
+    return Array.from({ length: 3 }, (_2, index) => ({
+      icon: "mdi:account",
+      tone: `occupancy-${index < active ? occupancy.tone : "muted"}`
+    }));
+  }
+  occupancyIcons(occupancy) {
+    return b2`<span class="occupancy-icons occupancy-account-icons" aria-hidden="true">
+            ${this.accountIconGroup(occupancy).map(({ tone }) => b2`<ha-icon class="occupancy-account-icon ${tone}" icon="mdi:account"></ha-icon>`)}
+        </span>`;
+  }
+  isRailMode(mode) {
+    return typeof mode === "string" && ["train", "metro"].includes(mode.trim().toLowerCase());
+  }
+  segmentLabel(type, label, index) {
+    const name = label.trim();
+    if (type === "carriage") {
+      return name.toLowerCase().startsWith("carriage") ? name : `${this.text("common.carriage")} ${name || index + 1}`;
+    }
+    return name || `${this.text("common.section")} ${index + 1}`;
+  }
+  carriageDescription(breakdown) {
+    return `${breakdown.label}: ${breakdown.items.map(
+      ({ carriage, occupancy }, index) => `${this.segmentLabel(breakdown.type, carriage, index)}: ${this.occupancyLabel(occupancy)}`
+    ).join(", ")}`;
+  }
+  carriageIconGroup(carriages) {
+    return carriages.map(({ occupancy }) => ({
+      icon: "mdi:train-car-passenger",
+      tone: `occupancy-${occupancy.tone}`
+    }));
+  }
+  carriageIconRow(breakdown) {
+    const label = this.carriageDescription(breakdown);
+    return b2`<span class="occupancy-carriages" role="list" aria-label=${label}>
+            ${breakdown.items.map(({ carriage, occupancy }, index) => {
+      const itemLabel = `${this.segmentLabel(breakdown.type, carriage, index)}: ${this.occupancyLabel(occupancy)}`;
+      return b2`<ha-icon
+                    class="occupancy-carriage-icon occupancy-${occupancy.tone}"
+                    icon="mdi:train-car-passenger"
+                    role="listitem"
+                    title=${itemLabel}
+                    aria-label=${itemLabel}
+                ></ha-icon>`;
+    })}
+        </span>`;
+  }
+  occupancySegments(breakdown) {
+    return b2`<div class="occupancy-segments" role="list" aria-label=${breakdown.label}>
+            ${breakdown.items.map(
+      ({ carriage, occupancy }, index) => b2`<div class="occupancy-segment" role="listitem">
+                        <span class="occupancy-segment-name">${this.segmentLabel(breakdown.type, carriage, index)}</span>
+                        ${this.occupancyDisplay(occupancy, false)}
+                    </div>`
+    )}
+        </div>`;
+  }
+  /** The account icons and, where there is room, the readable status. */
+  occupancyDisplay(occupancy, showLabel) {
+    const label = this.occupancyLabel(occupancy);
+    return b2`<span class="occupancy-indicator" title=${label} aria-label=${label}>
+            ${this.occupancyIcons(occupancy)} ${showLabel ? b2`<span class="occupancy-label">${label}</span>` : A}
+        </span>`;
+  }
+  occupancyIndicator(departure, showLabel = false) {
+    if (departure.cancelled) {
+      return A;
+    }
+    const carriage = occupancyBreakdowns(departure.occupancy_breakdowns).find((breakdown) => breakdown.type === "carriage");
+    if (this.isRailMode(departure.mode) && carriage?.items.length) {
+      const label = this.carriageDescription(carriage);
+      return b2`<span class="occupancy-indicator occupancy-carriage-indicator" title=${label} aria-label=${label}>
+                ${this.carriageIconRow(carriage)}
+            </span>`;
+    }
+    const occupancy = occupancyInfo(departure.occupancy);
+    return occupancy ? this.occupancyDisplay(occupancy, showLabel) : A;
   }
   delay(minutes) {
     if (minutes === 0) {
@@ -3614,8 +3819,68 @@ ${trouble.ids.join(", ")}`;
                 .meta {
                     display: flex;
                     align-items: center;
-                    gap: 6px;
+                    gap: 4px;
+                    min-width: 0;
+                    max-width: 100%;
+                    overflow: hidden;
                     line-height: 18px;
+                }
+
+                .occupancy-indicator {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    flex: none;
+                    font-size: 12px;
+                    line-height: 16px;
+                    white-space: nowrap;
+                    color: var(--secondary-text-color);
+                    --mdc-icon-size: 16px;
+                }
+
+                .occupancy-indicator ha-icon {
+                    display: flex;
+                    flex: none;
+                }
+
+                /* Eight-car train boards need to keep their carriage colours without running into the countdown or
+                   taking the destination away on a phone. Keep every carriage in the one row at a compact icon size. */
+                .occupancy-indicator.occupancy-carriage-indicator {
+                    flex: 0 1 auto;
+                    min-width: 0;
+                    max-width: 100%;
+                    overflow: hidden;
+                }
+
+                .occupancy-carriage-indicator .occupancy-carriages {
+                    min-width: 0;
+                    overflow: hidden;
+                }
+
+                .occupancy-carriage-indicator .occupancy-carriage-icon {
+                    width: 13px;
+                    --mdc-icon-size: 13px;
+                }
+
+                .occupancy-available {
+                    color: var(--success-color, #43a047);
+                }
+
+                .occupancy-few,
+                .occupancy-standing {
+                    color: var(--warning-color, #ffa600);
+                }
+
+                .occupancy-full {
+                    color: var(--error-color, #db4437);
+                }
+
+                .occupancy-unknown {
+                    color: var(--secondary-text-color);
+                }
+
+                .narrow .next .occupancy-label {
+                    display: none;
                 }
 
                 /* A line's end: how late it is and where it leaves from, never cut. Its own line height, so its two sizes of
@@ -3695,8 +3960,8 @@ ${trouble.ids.join(", ")}`;
 
                 .two-lines .row {
                     display: grid;
-                    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
-                    grid-template-areas: "time badge icon end relative" ". headsign headsign headsign headsign";
+                    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+                    grid-template-areas: "time badge occupancy icon end" ". headsign headsign headsign headsign";
                     gap: 0 10px;
                     padding: 5px 0;
                 }
@@ -3708,6 +3973,11 @@ ${trouble.ids.join(", ")}`;
                 .two-lines .row .badge {
                     grid-area: badge;
                     justify-self: start;
+                }
+
+                .two-lines .row .occupancy-indicator {
+                    grid-area: occupancy;
+                    align-self: center;
                 }
 
                 .two-lines .row .end {
@@ -3743,8 +4013,8 @@ ${trouble.ids.join(", ")}`;
                     grid-area: details;
                     width: 100%;
                     display: grid;
-                    grid-template-columns: auto minmax(0, 1fr) auto;
-                    grid-template-areas: "badge icon end" "headsign headsign headsign";
+                    grid-template-columns: auto auto minmax(0, 1fr) auto;
+                    grid-template-areas: "badge occupancy icon end" "headsign headsign headsign headsign";
                     gap: 0 10px;
                     align-items: center;
                 }
@@ -3752,6 +4022,11 @@ ${trouble.ids.join(", ")}`;
                 .two-lines .row.toggling-time .row-details > .badge {
                     grid-area: badge;
                     justify-self: start;
+                }
+
+                .two-lines .row.toggling-time .row-details > .occupancy-indicator {
+                    grid-area: occupancy;
+                    align-self: center;
                 }
 
                 .two-lines .row.toggling-time .row-details > .direction {
@@ -4031,6 +4306,85 @@ ${trouble.ids.join(", ")}`;
                     overflow-wrap: break-word;
                 }
 
+                .occupancy-details {
+                    padding-top: 2px;
+                }
+
+                .occupancy-carriages {
+                    display: flex;
+                    align-items: center;
+                    gap: 0;
+                    max-width: 100%;
+                    overflow-x: auto;
+                    white-space: nowrap;
+                }
+
+                .occupancy-carriage-icon {
+                    display: flex;
+                    align-items: center;
+                    flex: none;
+                    width: 20px;
+                    --mdc-icon-size: 18px;
+                }
+
+                .occupancy-segments {
+                    display: grid;
+                    gap: 4px;
+                }
+
+                .occupancy-segment {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    min-width: 0;
+                }
+
+                .occupancy-segment-name {
+                    min-width: 0;
+                    color: var(--secondary-text-color);
+                }
+
+                .occupancy-icons {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0;
+                    flex: none;
+                    white-space: nowrap;
+                }
+
+                .occupancy-icons ha-icon {
+                    display: flex;
+                    flex: none;
+                }
+
+                .occupancy-account-icon {
+                    width: 16px;
+                    --mdc-icon-size: 16px;
+                }
+
+                .occupancy-muted {
+                    color: var(--secondary-text-color);
+                    opacity: 0.4;
+                }
+
+                .look-rest-item.occupancy-available,
+                .look-rest-icon.occupancy-available {
+                    color: var(--success-color, #43a047);
+                }
+
+                .look-rest-item.occupancy-few,
+                .look-rest-item.occupancy-standing,
+                .look-rest-icon.occupancy-few,
+                .look-rest-icon.occupancy-standing {
+                    color: var(--warning-color, #ffa600);
+                }
+
+                .look-rest-item.occupancy-full,
+                .look-rest-icon.occupancy-full {
+                    color: var(--error-color, #db4437);
+                }
+
                 .details .live {
                     vertical-align: -2px;
                 }
@@ -4228,7 +4582,7 @@ __decorateClass([
 ], DeparturesCard.prototype, "subBelow", 2);
 __decorateClass([
   r5()
-], DeparturesCard.prototype, "toggledTimes", 2);
+], DeparturesCard.prototype, "showRelativeTimes", 2);
 __decorateClass([
   r5()
 ], DeparturesCard.prototype, "open", 2);

@@ -58,6 +58,24 @@ export type DefaultTimeDisplay = (typeof DEFAULT_TIME_DISPLAYS)[number];
 /** Which way a sensor's list goes. A sensor that doesn't say is departures. */
 export type Direction = "departures" | "arrivals";
 
+/** Shared passenger-load levels; sources map provider-specific values before sending them to the card. */
+export const OCCUPANCY_LEVELS = ["empty", "low", "moderate", "high", "very_high", "full", "unknown"] as const;
+export type OccupancyLevel = (typeof OCCUPANCY_LEVELS)[number];
+
+/** A typed group of vehicle sections that report their own occupancy. */
+export interface OccupancyBreakdown {
+    type: string;
+    label: string;
+    items: OccupancyBreakdownItem[];
+}
+
+/** One named vehicle section with its normalized passenger load. */
+export interface OccupancyBreakdownItem {
+    id?: string | number;
+    label?: string;
+    occupancy: OccupancyLevel;
+}
+
 /** One departure, as docs/departures-format.md describes it. */
 export interface Departure {
     id: string;
@@ -74,6 +92,10 @@ export interface Departure {
     arrived?: boolean | null;
     notice?: string | null;
     color?: string | null;
+    /** The vehicle's passenger load on the normalized occupancy scale. */
+    occupancy?: OccupancyLevel | null;
+    /** Optional typed occupancy for carriages, decks, cabins, sections or zones. */
+    occupancy_breakdowns?: OccupancyBreakdown[] | null;
 }
 
 /** A departure as the card shows it: with the direction of the sensor it came from, and a key unique in the card. */

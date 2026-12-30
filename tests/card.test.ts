@@ -5,6 +5,7 @@ import type { DeparturesCard } from "../src/departures-card";
 import { compactSections, configFromForm, formData } from "../src/editor";
 import type { HomeAssistant } from "../src/hass";
 import { browserLanguage, translate } from "../src/localize/localize";
+import { clock } from "../src/departures";
 import { popovers } from "./popover";
 import type { Departure, DeparturesCardConfig } from "../src/types";
 
@@ -31,7 +32,7 @@ function hass(departures: Record<string, Departure[] | "unavailable">): HomeAssi
                         list === "unavailable"
                             ? {}
                             : {
-                                  departures_version: 1,
+                                  departures_version: 2,
                                   stop_name: "Kauppatori",
                                   attribution: "Digitransit, CC BY 4.0",
                                   notices: id === "sensor.works" ? ["Ratatyöt. Junat korvataan busseilla.", 5] : undefined,
@@ -227,7 +228,7 @@ describe("departures-card", () => {
             vi.stubGlobal("ResizeObserver", FakeResizeObserver);
             const layoutWidth = (badge: HTMLElement) => {
                 // A time is 39.2 px, 49.4 with its day in front, and at least the list's width it is given.
-                if (badge.classList.contains("time")) {
+                if (badge.classList.contains("time") || badge.classList.contains("time-toggle")) {
                     const minimum = parseFloat(badge.closest<HTMLElement>(".rows")?.style.getPropertyValue("--time-width") ?? "") || 0;
                     return drawn ? Math.max(badge.querySelector(".day") ? 49.4 : 39.2, minimum) : 0;
                 }
@@ -243,7 +244,14 @@ describe("departures-card", () => {
             });
             const computedStyle = window.getComputedStyle.bind(window);
             vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
-                if (!(element instanceof HTMLElement) || !(element.classList.contains("badge") || element.classList.contains("time"))) {
+                if (
+                    !(element instanceof HTMLElement) ||
+                    !(
+                        element.classList.contains("badge") ||
+                        element.classList.contains("time") ||
+                        element.classList.contains("time-toggle")
+                    )
+                ) {
                     return computedStyle(element, pseudo);
                 }
                 const width = layoutWidth(element);
@@ -453,7 +461,25 @@ describe("departures-card", () => {
 
         const tuesday = await card(hass({ "sensor.kauppatori": [departure("a", 37.5 * 60), departure("b", 37.5 * 60 + 30)] }), {});
         expect(text(tuesday.shadowRoot!.querySelector(".countdown"))).toBe("ti 06.22");
-        expect(text(tuesday.shadowRoot!.querySelector(".row .time"))).toBe("ti 06.52");
+        expect(text(tuesday.shadowRoot!.querySelector(".row .time-toggle"))).toBe("ti 06.52");
+    });
+
+    it("starts in the configured time mode and a row tap switches every time without opening its popup", async () => {
+        const a = departure("a", 75);
+        const b = departure("b", 90);
+        const element = await card(hass({ "sensor.kauppatori": [a, b] }), { default_time_display: "relative" });
+        const root = element.shadowRoot!;
+        const next = root.querySelector<HTMLElement>(".countdown")!;
+        const rowTime = root.querySelector<HTMLElement>(".row .time-toggle")!;
+
+        expect(text(next)).not.toBe(clock(a.estimated, "fi", "Europe/Helsinki"));
+        expect(text(rowTime)).not.toBe(clock(b.estimated, "fi", "Europe/Helsinki"));
+        rowTime.click();
+        await element.updateComplete;
+
+        expect(text(next)).toBe(clock(a.estimated, "fi", "Europe/Helsinki"));
+        expect(text(root.querySelector(".row .time-toggle"))).toBe(clock(b.estimated, "fi", "Europe/Helsinki"));
+        expect(root.querySelector(".details")?.hasAttribute("data-showing")).toBe(false);
     });
 
     it("shows the mode's icon for a line with no name, cancelled or not", async () => {
@@ -1078,6 +1104,58 @@ describe("a departure's popup", () => {
         expect(text(element.shadowRoot!.querySelector(".details"))).toBe("");
     });
 
+    it("uses supplied labels for non-carriage occupancy groups", async () => {
+        const ferry = departure("f1", 4, {
+            mode: "ferry",
+            line: "F1",
+            headsign: "Manly",
+            occupancy: "moderate",
+            occupancy_breakdowns: [
+                {
+                    type: "cabin",
+                    label: "Passenger cabins",
+                    items: [{ id: "front", label: "Forward cabin", occupancy: "low" }],
+                },
+            ],
+        });
+        const element = await card(hass({ "sensor.kauppatori": [ferry] }), {});
+        const popup = await open(element, ".next");
+        const group = popup.querySelector<HTMLElement>(".occupancy-segments")!;
+
+        expect(text([...popup.querySelectorAll("dt")].find((label) => text(label) === "Passenger cabins"))).toBe("Passenger cabins");
+        expect(group.getAttribute("aria-label")).toBe("Passenger cabins");
+        expect(text(group.querySelector(".occupancy-segment-name"))).toBe("Forward cabin");
+    });
+
+    it("shows one coloured train icon per carriage and omits the aggregate people icons", async () => {
+        const carriages = Array.from({ length: 8 }, (_, index) => ({
+            id: String(index + 1),
+            label: `Carriage ${index + 1}`,
+            occupancy: (["low", "moderate", "high", "full"] as const)[index % 4],
+        }));
+        const train = departure("t1", 4, {
+            mode: "train",
+            line: "T9",
+            occupancy: "full",
+            occupancy_breakdowns: [{ type: "carriage", label: "Carriages", items: carriages }],
+        });
+        const root = (await card(hass({ "sensor.kauppatori": [train] }), {})).shadowRoot!;
+        const icons = [...root.querySelectorAll(".next .occupancy-carriage-icon")];
+
+        expect(icons).toHaveLength(8);
+        expect(icons.map((icon) => icon.className)).toEqual([
+            "occupancy-carriage-icon occupancy-available",
+            "occupancy-carriage-icon occupancy-few",
+            "occupancy-carriage-icon occupancy-standing",
+            "occupancy-carriage-icon occupancy-full",
+            "occupancy-carriage-icon occupancy-available",
+            "occupancy-carriage-icon occupancy-few",
+            "occupancy-carriage-icon occupancy-standing",
+            "occupancy-carriage-icon occupancy-full",
+        ]);
+        expect(root.querySelector(".next .occupancy-account-icons")).toBeNull();
+    });
+
     it("tells of a notice with the icon in the accent colour, and says it in the popup in the same colour", async () => {
         const element = await card(flights(), {});
         expect(element.shadowRoot!.querySelector(".next .direction")!.classList.contains("noted")).toBe(true);
@@ -1089,7 +1167,7 @@ describe("a departure's popup", () => {
 
     it("shows a later departure's times with its delay coloured as on its row", async () => {
         const element = await card(flights(), {});
-        expect(text(element.shadowRoot!.querySelector(".row"))).toBe("+10 min·13 17.04 SK9709 Tukholma");
+        expect(text(element.shadowRoot!.querySelector(".row"))).toBe("17.04 +10 min·13 SK9709 Tukholma");
         const popup = await open(element, ".row-details");
         expect(text(popup)).toBe("SK9709 Tukholma Aikataulu 16.54 Arvio 17.04 +10 min Portti 13 Digitransit, CC BY 4.0");
         expect(text(popup.querySelector(".late"))).toBe("+10 min");
@@ -1140,7 +1218,7 @@ describe("a departure's popup", () => {
         expect(await where(flights(), ".next", "same_line")).toBe("mdi:airplane-takeoff in headsign");
         expect(await where(flights(), ".next", "own_line")).toBe("mdi:airplane-takeoff in meta");
         expect(await where(buses(), ".row", "same_line")).toBe("mdi:information-outline in headsign");
-        expect(await where(buses(), ".row", "own_line")).toBe("mdi:information-outline in row");
+        expect(await where(buses(), ".row", "own_line")).toBe("mdi:information-outline in row-details");
     });
 
     it("gives a departure with a notice and no direction icon an info sign", async () => {
@@ -1321,13 +1399,13 @@ describe("the compact and line layouts", () => {
             [
                 "Skinnarila",
                 "Koulukatu · Skinnarilaan",
-                "39 min",
+                clock(new Date(NOW + 39 * 60_000).toISOString(), "fi", "Europe/Helsinki"),
                 `sitten ${new Date(NOW + 99 * 60_000).toLocaleTimeString("fi", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Helsinki" })}`,
             ],
             [
                 "Lappeenranta",
                 "Skinnarila · keskustaan",
-                "9 min",
+                clock(new Date(NOW + 9 * 60_000).toISOString(), "fi", "Europe/Helsinki"),
                 `sitten ${new Date(NOW + 69 * 60_000).toLocaleTimeString("fi", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Helsinki" })}`,
             ],
         ]);
@@ -1349,7 +1427,7 @@ describe("the compact and line layouts", () => {
     it("shows the soonest departure in line, with the other stop's countdown at its end", async () => {
         const root = (await card(state(), { layout: "line", ...twoStops })).shadowRoot!;
         expect(text(root.querySelector(".look-line-main"))).toBe("Lappeenranta");
-        expect(text(root.querySelector(".l-count"))).toBe("9 min");
+        expect(text(root.querySelector(".l-count"))).toBe(clock(new Date(NOW + 9 * 60_000).toISOString(), "fi", "Europe/Helsinki"));
         expect(text(root.querySelector(".look-rest-long"))).toBe("Skinnarila 39 min");
         expect(root.querySelector(".look-rest-item ha-icon")!.getAttribute("icon")).toBe("mdi:bus");
         expect(root.querySelector(".look-title")).toBeNull();

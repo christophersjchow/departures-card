@@ -409,6 +409,18 @@ export const lookLine = /* @__PURE__ */ (() => css`
         display: flex;
     }
 
+    .look-rest-icon-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 0;
+        white-space: nowrap;
+    }
+
+    .look-rest-icon-group .look-rest-icon {
+        margin-inline-end: 0;
+        flex: none;
+    }
+
     /* A part that is only an icon, in the words before the rest. */
     .look-rest-icon {
         display: inline-flex;
@@ -438,6 +450,8 @@ export interface LinePart {
     /** Beside its icon, where the words don't fit. A part without an icon is left out there. */
     short?: string | number;
     icon?: string;
+    /** A compact group of icons that shares one line item. */
+    iconGroup?: Array<{ icon: string; tone?: string }>;
     /** A class of the card's own, for its colour. */
     tone?: string;
     /** Left out of the icons, the first thing to go. */
@@ -453,41 +467,51 @@ export interface LineFit {
 }
 
 /** The rest of a line in words and as icons, both laid out so `measureLine()` can measure each. */
+
 export function lineRest(parts: LinePart[], fit: LineFit): TemplateResult {
     const icon = (part: LinePart) => {
         const title = part.title ?? part.long ?? "";
-        return html`<ha-icon
-            class="look-rest-icon ${part.tone ?? ""}"
-            icon=${part.icon ?? ""}
-            title=${title}
-            aria-label=${title}
-        ></ha-icon>`;
+        return part.iconGroup?.length
+            ? html`<span class="look-rest-icon-group look-rest-icon" title=${title} aria-label=${title}>
+                  ${part.iconGroup.map(({ icon, tone }) => html`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon}></ha-icon>`)}
+              </span>`
+            : html`<ha-icon
+                  class="look-rest-icon ${part.tone ?? ""}"
+                  icon=${part.icon ?? ""}
+                  title=${title}
+                  aria-label=${title}
+              ></ha-icon>`;
     };
     const worded = parts.filter((part) => part.long);
     return html`<span class="look-line-rest">
         <span class="look-rest-long" aria-hidden=${fit.rest === "words" ? "false" : "true"}
-            >${parts.filter((part) => !part.long && part.icon).map(icon)}${worded.map(
+            >${parts.filter((part) => !part.long && (part.icon || part.iconGroup?.length)).map(icon)}${worded.map(
                 (part, index) =>
                     html`${index ? " · " : ""}<span class=${part.tone ?? ""} title=${part.title ?? nothing}>${part.long}</span>`,
             )}</span
         >
         <span class="look-rest-short" aria-hidden=${fit.rest === "icons" ? "false" : "true"}>
             ${parts
-                .filter((part) => part.icon && !part.minor)
+                .filter((part) => (part.icon || part.iconGroup?.length) && !part.minor)
                 .map((part) =>
                     part.long || part.short !== undefined
                         ? html`<span
                               class="look-rest-item ${part.tone ?? ""}"
                               title=${part.title ?? part.long ?? ""}
                               aria-label=${part.title ?? part.long ?? ""}
-                              ><ha-icon icon=${part.icon!}></ha-icon>${part.short ?? nothing}</span
+                              >${
+                                  part.iconGroup?.length
+                                      ? html`<span class="look-rest-icon-group" aria-hidden="true">
+                                            ${part.iconGroup.map(({ icon, tone }) => html`<ha-icon class="look-rest-icon ${tone ?? ""}" icon=${icon}></ha-icon>`)}
+                                        </span>`
+                                      : html`<ha-icon icon=${part.icon!}></ha-icon>`
+                              }${part.short ?? nothing}</span
                           >`
                         : icon(part),
                 )}
         </span>
     </span>`;
 }
-
 /** Room for a measure read in fractions of a pixel, smaller than the 1/64 px a browser lays out in. */
 const SLACK_PX = 0.01;
 /**
