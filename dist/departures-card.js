@@ -911,6 +911,13 @@ var editorHelperStyle = /* @__PURE__ */ (() => i`
     }
 `)();
 
+// src/localize/languages/en-au.json
+var en_au_default = {
+  common: {
+    track: "Platform"
+  }
+};
+
 // src/localize/languages/en.json
 var en_default = {
   common: {
@@ -1132,7 +1139,7 @@ var fi_default = {
 };
 
 // src/localize/localize.ts
-var FILES = { "./languages/en.json": en_default, "./languages/fi.json": fi_default };
+var FILES = { "./languages/en-au.json": en_au_default, "./languages/en.json": en_default, "./languages/fi.json": fi_default };
 var LANGUAGES = Object.fromEntries(
   Object.entries(FILES).map(([path, table]) => [path.replace(/^.*\/|\.json$/g, "").toLowerCase(), table])
 );
@@ -3329,7 +3336,7 @@ ${trouble.ids.join(", ")}`;
             >${minutes > 0 ? "+" : "\u2212"}${Math.abs(minutes)} ${this.text("common.min")}</span
         >`;
   }
-  /** A train leaves from a track, a plane from a gate, a ship from a berth, everything else from a platform. A landing plane is met in an area. */
+  /** A train or other service leaves from a platform; a plane uses a gate and a ship a berth. A landing plane is met in an area. */
   platformLabel(departure) {
     const labels = {
       train: "common.track",

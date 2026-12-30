@@ -28,8 +28,13 @@ describe("languages", () => {
         expect(LANGUAGE_CODES).toContain("en");
     });
 
-    it.each(LANGUAGE_CODES.filter((code) => code !== "en"))("%s has the same keys as English", (code) => {
+    it.each(LANGUAGE_CODES.filter((code) => code !== "en" && !code.includes("-")))("%s has the same keys as English", (code) => {
         expect(keys(language(code)).sort()).toEqual(keys(language("en")).sort());
+    });
+
+    it.each(LANGUAGE_CODES.filter((code) => code.includes("-")))("%s only overrides English translation keys", (code) => {
+        const english = new Set(keys(language("en")));
+        expect(keys(language(code)).every((key) => english.has(key))).toBe(true);
     });
 
     it("fall back to English for a language with no file, and to the key for a text nobody has", () => {
@@ -37,6 +42,8 @@ describe("languages", () => {
         expect(translate("xx", "common.name")).toBe(translate("en", "common.name"));
         expect(translate("fi-FI", "common.name")).toBe("Lähdöt");
         expect(translate("fi_FI", "common.name")).toBe("Lähdöt");
+        expect(translate("en-AU", "common.track")).toBe("Platform");
+        expect(translate("en-AU", "common.name")).toBe(translate("en", "common.name"));
         expect(translate("xx-YY", "common.name")).toBe(translate("en", "common.name"));
         expect(translate("fi", "no.such.key")).toBe("no.such.key");
     });
