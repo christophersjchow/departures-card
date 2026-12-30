@@ -35,6 +35,7 @@ sensor.kauppatori
       ├─ id                 "trip:HSL:1055_20261004_Ma_2_1645/2026-10-04"
       ├─ line               "55"
       ├─ mode               "bus"
+      ├─ origin             "Epping Station"
       ├─ headsign           "Koskela"
       ├─ scheduled          ISO 8601
       ├─ estimated          ISO 8601
@@ -70,6 +71,7 @@ that changes on its own, such as "in 4 min".
 | `id`                   | string   | **MUST** | Unique within the entity and stable between updates. Prefix it with the kind of identifier, such as `trip:HSL:1055_20261004_Ma_2_1645/2026-10-04` or `train:2026-10-04/45`.                                                    |
 | `line`                 | string   | **MUST** | What the line or train is called, short enough for a badge, such as `55`, `IC 45` or `M2`. An empty string when the line has no such name, such as a rural route known only by its stops. The card then shows the mode's icon. |
 | `mode`                 | string   | **MUST** | `bus`, `tram`, `metro`, `train`, `ferry`, `ship`, `plane` or `other`. A `ferry` carries passengers, a `ship` is any other vessel, such as a cargo ship. Picks the default colour. An unknown mode is shown as `other`.         |
+| `origin`               | string   | MAY      | The boarding stop for this departure, selected for the trip at this sensor.                                                                                                                                                    |
 | `headsign`             | string   | SHOULD   | Where it's heading, as shown on the vehicle, such as `Koskela` or `Helsinki`.                                                                                                                                                  |
 | `scheduled`            | ISO 8601 | **MUST** | The timetabled departure time.                                                                                                                                                                                                 |
 | `estimated`            | ISO 8601 | **MUST** | The live estimate when there is one, otherwise the same as `scheduled`. The card counts down to this.                                                                                                                          |
@@ -151,6 +153,10 @@ come in. A departure with a `notice` is marked on its line, so the notice is wor
 When `occupancy` is available, the card shows coloured person icons beside the departure and describes the status in
 its popup. Train and metro departures with carriage data show one coloured carriage icon per carriage and omit the
 overall occupancy icon. Other typed breakdowns appear by their item names in the popup.
+
+The card shows `headsign` by default. Set `trip_location: origin` to show the `origin` boarding stop for each departure
+instead. For journeys returned from a selected boarding point, the source should provide that point as `origin`; it is
+not necessarily the first stop along the route. If `origin` is missing or blank, the card falls back to `headsign`.
 
 ## Arrivals
 

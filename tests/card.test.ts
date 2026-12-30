@@ -86,6 +86,47 @@ describe("departures-card", () => {
         expect(root.querySelector("ha-card .attribution")).toBeNull();
     });
 
+    it.each(["full", "compact", "line"] as const)(
+        "shows the per-trip boarding stop instead of the headsign in %s layout",
+        async (layout) => {
+            const element = await card(
+                hass({
+                    "sensor.kauppatori": [
+                        departure("a", 5, { origin: "211847", headsign: "Parramatta Station" }),
+                        departure("b", 12, { origin: "Pennant Hills Rd", headsign: "Parramatta Station" }),
+                    ],
+                }),
+                { layout, trip_location: "origin" },
+            );
+            const root = element.shadowRoot!;
+            const shown = root.querySelector(layout === "full" ? ".next .headsign" : layout === "compact" ? ".c-dest" : ".look-line-main");
+            expect(text(shown)).toBe("211847");
+
+            if (layout === "full") {
+                expect(text(root.querySelector(".row .headsign"))).toBe("Pennant Hills Rd");
+            }
+
+            const button = root.querySelector<HTMLElement>(layout === "full" ? ".next" : layout === "compact" ? ".c-row" : ".l-row")!;
+            button.click();
+            await element.updateComplete;
+            expect(text(root.querySelector(".details-title .headsign"))).toBe("211847");
+        },
+    );
+
+    it("uses the headsign when the boarding stop is missing or blank, and by default", async () => {
+        const cases: Array<{ config: Partial<DeparturesCardConfig>; origin?: string }> = [
+            { config: { trip_location: "origin" }, origin: undefined },
+            { config: { trip_location: "origin" }, origin: "   " },
+            { config: {}, origin: "Epping Station" },
+        ];
+        for (const { config, origin } of cases) {
+            const root = (
+                await card(hass({ "sensor.kauppatori": [departure("a", 5, { origin, headsign: "Parramatta Station" })] }), config)
+            ).shadowRoot!;
+            expect(text(root.querySelector(".next .headsign"))).toBe("Parramatta Station");
+        }
+    });
+
     // The stop's name as the title is text only, while a stop's heading under a title opens its sensor.
     it.each<[string, Partial<DeparturesCardConfig>, string | undefined, string | undefined, string[]]>([
         ["one stop left untitled has its name as the title, and its subtitle beside it", {}, "Kauppatori", "keskustaan", []],
@@ -637,6 +678,9 @@ describe("departures-card", () => {
         expect(() => element.setConfig(config({ destination: "full" }))).toThrow(
             translate(browserLanguage(), "common.invalid_destination"),
         );
+        expect(() => element.setConfig(config({ trip_location: "route_start" }))).toThrow(
+            translate(browserLanguage(), "common.invalid_trip_location"),
+        );
         expect(() => element.setConfig(config({ notices: true }))).toThrow(translate(browserLanguage(), "common.invalid_notices"));
         expect(() => element.setConfig(config({ default_time_display: "actual" }))).toThrow(
             translate(browserLanguage(), "common.invalid_time_display"),
@@ -645,7 +689,7 @@ describe("departures-card", () => {
         expect(() => element.setConfig(config({ icon: 5 }))).toThrow(translate(browserLanguage(), "common.invalid_icon"));
         expect(() => element.setConfig(config({ icon_mode: "own" }))).toThrow(translate(browserLanguage(), "common.invalid_icon_mode"));
         // Left empty in YAML, each is its default.
-        expect(() => element.setConfig(config({ destination: null, notices: null, icon_mode: null }))).not.toThrow();
+        expect(() => element.setConfig(config({ destination: null, notices: null, icon_mode: null, trip_location: null }))).not.toThrow();
     });
 
     it("names every option 3.0.0 took away that a configuration still has, the card's own after the shared ones", () => {
@@ -928,11 +972,12 @@ describe("the editor", () => {
     });
 
     it("shows an option left empty in YAML as its default, and a set one as it is", () => {
-        const empty = { departures: null, destination: null, show_cancelled: null, notices: null, combine: null };
+        const empty = { departures: null, destination: null, trip_location: null, show_cancelled: null, notices: null, combine: null };
         const data = formData({ type: "custom:departures-card", entities: ["sensor.a"], ...empty } as never);
-        expect([data.departures, data.destination, data.show_cancelled, data.notices, data.combine]).toEqual([
+        expect([data.departures, data.destination, data.trip_location, data.show_cancelled, data.notices, data.combine]).toEqual([
             4,
             "same_line",
+            "destination",
             true,
             "shown",
             false,
@@ -942,10 +987,17 @@ describe("the editor", () => {
             entities: ["sensor.a"],
             departures: 7,
             destination: "own_line",
+            trip_location: "origin",
             notices: "button",
             show_cancelled: false,
         });
-        expect([set.departures, set.destination, set.notices, set.show_cancelled]).toEqual([7, "own_line", "button", false]);
+        expect([set.departures, set.destination, set.trip_location, set.notices, set.show_cancelled]).toEqual([
+            7,
+            "own_line",
+            "origin",
+            "button",
+            false,
+        ]);
     });
 
     it("takes one sensor written without a list, as the card does", () => {
@@ -958,6 +1010,7 @@ describe("the editor", () => {
             type: "custom:departures-card",
             entities: ["sensor.a"],
         });
+        expect(configFromForm({ ...form, trip_location: "origin" } as never)).toMatchObject({ trip_location: "origin" });
         const icon = (extra: object) => {
             const { icon_mode, icon } = configFromForm({ ...form, ...extra } as never);
             return [icon_mode, icon];

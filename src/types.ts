@@ -33,6 +33,8 @@ export interface DeparturesCardConfig extends LovelaceCardConfig, SizeConfig {
     default_time_display?: TimeDisplay;
     /** A tap on a time switches the card's times between the time left and the clock time. */
     tap_to_switch?: boolean;
+    /** Which point on each trip to show: its boarding stop or its destination. */
+    trip_location?: TripLocation;
     /** The stop's notices, such as track works: in full under its name, behind a button at its end, or not at all. */
     notices?: NoticeMode;
     /** The whole card, its stops' next departures a row each, or a single row with the soonest departure. */
@@ -50,6 +52,9 @@ export type Layout = (typeof LAYOUTS)[number];
 
 export const DESTINATIONS = ["same_line", "own_line"] as const;
 type Destination = (typeof DESTINATIONS)[number];
+
+export const TRIP_LOCATIONS = ["destination", "origin"] as const;
+export type TripLocation = (typeof TRIP_LOCATIONS)[number];
 
 export const NOTICE_MODES = ["shown", "button", "hidden"] as const;
 export type NoticeMode = (typeof NOTICE_MODES)[number];
@@ -84,6 +89,8 @@ export interface Departure {
     id: string;
     line: string;
     mode: string;
+    /** The boarding stop for this departure, as selected for this trip by the source. */
+    origin?: string | null;
     headsign?: string | null;
     scheduled: string;
     estimated: string;

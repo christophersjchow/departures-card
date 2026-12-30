@@ -37,7 +37,7 @@ import { MIN_COLUMNS, compactRows, layoutStyles, rowsPx, soonest } from "./layou
 import { idsInfo, lineRest, lookHeader, lookLine, lookMessage, lookScroll, markBar, measureLine, nothingToShow, problem } from "./look";
 import type { LineFit, LinePart } from "./look";
 import { browserLanguage, translate } from "./localize/localize";
-import { DESTINATIONS, ICON_MODES, LAYOUTS, NOTICE_MODES, TIME_DISPLAYS, iconModeOf } from "./types";
+import { DESTINATIONS, ICON_MODES, LAYOUTS, NOTICE_MODES, TIME_DISPLAYS, TRIP_LOCATIONS, iconModeOf } from "./types";
 import type { Departure, DeparturesCardConfig, Layout, NoticeMode, SectionConfig, ShownDeparture, TimeDisplay } from "./types";
 
 /**
@@ -238,6 +238,9 @@ export class DeparturesCard extends LitElement {
         }
         if (config.destination != null && !DESTINATIONS.includes(config.destination)) {
             throw new Error(translate(browserLanguage(), "common.invalid_destination"));
+        }
+        if (config.trip_location != null && !TRIP_LOCATIONS.includes(config.trip_location)) {
+            throw new Error(translate(browserLanguage(), "common.invalid_trip_location"));
         }
         if (config.notices != null && !NOTICE_MODES.includes(config.notices)) {
             throw new Error(translate(browserLanguage(), "common.invalid_notices"));
@@ -861,7 +864,7 @@ export class DeparturesCard extends LitElement {
             <button class="next" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
                 ${this.countdown(departure, "countdown")} ${this.badge(departure, "large")}
                 <span class="next-text">
-                    <span class="headsign" title=${departure.headsign ?? nothing}
+                    <span class="headsign" title=${this.tripLocation(departure) || nothing}
                         >${this.destination(departure, true, mixed, !beside)}</span
                     >
                     <span class="meta"
@@ -896,7 +899,9 @@ export class DeparturesCard extends LitElement {
                 }
                 ${this.badge(departure, "small")} ${this.occupancyIndicator(departure)}
                 ${beside ? this.statusIcon(departure, mixed, mixed) : nothing}
-                <span class="headsign" title=${departure.headsign ?? nothing}>${this.destination(departure, mixed, mixed, !beside)}</span>
+                <span class="headsign" title=${this.tripLocation(departure) || nothing}
+                    >${this.destination(departure, mixed, mixed, !beside)}</span
+                >
             </button>
         `;
     }
@@ -930,9 +935,15 @@ export class DeparturesCard extends LitElement {
      * the badge on the line above instead, so `icon` is false there.
      */
     private destination(departure: ShownDeparture, direction: boolean, mixed = false, icon = true): TemplateResult {
-        const [first, ...rest] = (departure.headsign ?? "").split(" ");
+        const [first, ...rest] = this.tripLocation(departure).split(" ");
         return html`<span class="first">${icon ? this.statusIcon(departure, direction, mixed) : nothing}${first}</span
             >${rest.length ? ` ${rest.join(" ")}` : ""}`;
+    }
+
+    /** The selected stop on this trip, falling back to its headsign when the source has no boarding stop. */
+    private tripLocation(departure: ShownDeparture): string {
+        const origin = departure.origin?.trim();
+        return this.config?.trip_location === "origin" && origin ? origin : (departure.headsign ?? "");
     }
 
     /**
@@ -1174,7 +1185,7 @@ export class DeparturesCard extends LitElement {
         return html`<button class="c-row" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
             ${this.badge(next, "large")} ${this.occupancyIndicator(next)}
             <span class="c-what">
-                <span class="c-dest" title=${next.headsign ?? nothing}>${next.headsign ?? ""}</span>
+                <span class="c-dest" title=${this.tripLocation(next) || nothing}>${this.tripLocation(next)}</span>
                 ${sub ? html`<span class="c-sub" title=${sub}>${sub}</span>` : nothing}
             </span>
             ${this.alert(stop.troubles)}
@@ -1229,7 +1240,7 @@ export class DeparturesCard extends LitElement {
                   : [];
         const parts: LinePart[] = others.length
             ? others.map((other) => ({
-                  long: `${other.headsign ?? ""} ${this.timeText(other)}`.trim(),
+                  long: `${this.tripLocation(other)} ${this.timeText(other)}`.trim(),
                   short: this.timeText(other),
                   icon: MODE_ICONS[other.mode] ?? MODE_ICONS.other,
               }))
@@ -1239,7 +1250,7 @@ export class DeparturesCard extends LitElement {
         return html`<ha-card class="line">
             <button class="l-row look-line ${fit}" @click=${(event: Event) => this.showDetails(key, event.currentTarget as HTMLElement)}>
                 ${this.headerIcon(next)}
-                <span class="look-line-main" title=${next.headsign ?? nothing}>${next.headsign ?? ""}</span>
+                <span class="look-line-main" title=${this.tripLocation(next) || nothing}>${this.tripLocation(next)}</span>
                 ${this.timeSpan("l-count", this.timeText(next), this.minutesLeft(next) !== null)}
                 ${lineRest([...alerts, ...occupancyParts, ...parts], this.lineFit)}
             </button>

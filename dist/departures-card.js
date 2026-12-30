@@ -10,7 +10,7 @@ var __decorateClass = (decorators, target, key, kind) => {
   return result;
 };
 
-// ../departures-card-occupancy-squashed/node_modules/@lit/reactive-element/css-tag.js
+// node_modules/@lit/reactive-element/css-tag.js
 var t = globalThis;
 var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype;
 var s = /* @__PURE__ */ Symbol();
@@ -55,7 +55,7 @@ var c = e ? (t6) => t6 : (t6) => t6 instanceof CSSStyleSheet ? ((t7) => {
   return r(e6);
 })(t6) : t6;
 
-// ../departures-card-occupancy-squashed/node_modules/@lit/reactive-element/reactive-element.js
+// node_modules/@lit/reactive-element/reactive-element.js
 var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
 var a = globalThis;
 var c2 = a.trustedTypes;
@@ -277,7 +277,7 @@ var y = class extends HTMLElement {
 };
 y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProperties")] = /* @__PURE__ */ new Map(), y[d("finalized")] = /* @__PURE__ */ new Map(), p?.({ ReactiveElement: y }), (a.reactiveElementVersions ?? (a.reactiveElementVersions = [])).push("2.1.2");
 
-// ../departures-card-occupancy-squashed/node_modules/lit-html/lit-html.js
+// node_modules/lit-html/lit-html.js
 var t2 = globalThis;
 var i3 = (t6) => t6;
 var s2 = t2.trustedTypes;
@@ -532,7 +532,7 @@ var D = (t6, i7, s5) => {
   return h4._$AI(t6), h4;
 };
 
-// ../departures-card-occupancy-squashed/node_modules/lit-element/lit-element.js
+// node_modules/lit-element/lit-element.js
 var s3 = globalThis;
 var i4 = class extends y {
   constructor() {
@@ -562,14 +562,14 @@ var o4 = s3.litElementPolyfillSupport;
 o4?.({ LitElement: i4 });
 (s3.litElementVersions ?? (s3.litElementVersions = [])).push("4.2.2");
 
-// ../departures-card-occupancy-squashed/node_modules/@lit/reactive-element/decorators/custom-element.js
+// node_modules/@lit/reactive-element/decorators/custom-element.js
 var t3 = (t6) => (e6, o6) => {
   void 0 !== o6 ? o6.addInitializer(() => {
     customElements.define(t6, e6);
   }) : customElements.define(t6, e6);
 };
 
-// ../departures-card-occupancy-squashed/node_modules/@lit/reactive-element/decorators/property.js
+// node_modules/@lit/reactive-element/decorators/property.js
 var o5 = { attribute: true, type: String, converter: u, reflect: false, hasChanged: f };
 var r4 = (t6 = o5, e6, r6) => {
   const { kind: n5, metadata: i7 } = r6;
@@ -599,12 +599,12 @@ function n4(t6) {
   })(t6, e6, o6);
 }
 
-// ../departures-card-occupancy-squashed/node_modules/@lit/reactive-element/decorators/state.js
+// node_modules/@lit/reactive-element/decorators/state.js
 function r5(r6) {
   return n4({ ...r6, state: true, attribute: false });
 }
 
-// ../departures-card-occupancy-squashed/node_modules/lit-html/directive.js
+// node_modules/lit-html/directive.js
 var t4 = { ATTRIBUTE: 1, CHILD: 2, PROPERTY: 3, BOOLEAN_ATTRIBUTE: 4, EVENT: 5, ELEMENT: 6 };
 var e5 = (t6) => (...e6) => ({ _$litDirective$: t6, values: e6 });
 var i5 = class {
@@ -624,7 +624,7 @@ var i5 = class {
   }
 };
 
-// ../departures-card-occupancy-squashed/node_modules/lit-html/directive-helpers.js
+// node_modules/lit-html/directive-helpers.js
 var { I: t5 } = j;
 var i6 = (o6) => o6;
 var s4 = () => document.createComment("");
@@ -657,7 +657,7 @@ var h3 = (o6) => {
   o6._$AR(), o6._$AA.remove();
 };
 
-// ../departures-card-occupancy-squashed/node_modules/lit-html/directives/repeat.js
+// node_modules/lit-html/directives/repeat.js
 var u4 = (e6, s5, t6) => {
   const r6 = /* @__PURE__ */ new Map();
   for (let l3 = s5; l3 <= t6; l3++) r6.set(e6[l3], l3);
@@ -747,6 +747,7 @@ function iconModeOf(config) {
 }
 var LAYOUTS = ["full", "compact", "line"];
 var DESTINATIONS = ["same_line", "own_line"];
+var TRIP_LOCATIONS = ["destination", "origin"];
 var NOTICE_MODES = ["shown", "button", "hidden"];
 var TIME_DISPLAYS = ["mixed", "relative", "clock"];
 var OCCUPANCY_LEVELS = ["empty", "low", "moderate", "high", "very_high", "full", "unknown"];
@@ -931,6 +932,7 @@ var en_default = {
     removed_options: "These options are no longer in use, {options}. Remove them. The README's section on upgrading tells more.",
     invalid_layout: "Invalid layout. It must be full, compact or line.",
     invalid_destination: "Invalid destination. It must be same_line or own_line.",
+    invalid_trip_location: "Invalid trip_location. It must be destination or origin.",
     invalid_notices: "Invalid notices. It must be shown, button or hidden.",
     invalid_time_display: "Invalid default_time_display. It must be mixed, relative or clock.",
     invalid_rows: "Invalid rows. It must be a whole number of at least {min}.",
@@ -1023,6 +1025,10 @@ var en_default = {
     destination_helper: "On a line of its own, long names fit on a narrow card",
     destination_same_line: "On the same line",
     destination_own_line: "On a line of its own",
+    trip_location: "Trip location",
+    trip_location_helper: "Show each trip's boarding stop or destination. The boarding stop is specific to the trip, not the route's first stop. If the source has no boarding stop, the destination is shown.",
+    trip_location_destination: "Destination",
+    trip_location_origin: "Boarding stop",
     combine: "Show as one list",
     combine_helper: "Every stop's departures and arrivals in one list in time order",
     default_time_display: "Time display",
@@ -1048,6 +1054,7 @@ var fi_default = {
     removed_options: "N\xE4m\xE4 asetukset eiv\xE4t ole en\xE4\xE4 k\xE4yt\xF6ss\xE4, {options}. Poista ne. README kertoo lis\xE4\xE4 p\xE4ivitt\xE4misest\xE4.",
     invalid_layout: "Virheellinen asettelu (layout). Sen on oltava full, compact tai line.",
     invalid_destination: "Virheellinen m\xE4\xE4r\xE4np\xE4\xE4n paikka (destination). Sen on oltava same_line tai own_line.",
+    invalid_trip_location: "Virheellinen matkan pys\xE4kki (trip_location). Sen on oltava destination tai origin.",
     invalid_notices: "Virheellinen tiedotteiden n\xE4ytt\xF6tapa (notices). Sen on oltava shown, button tai hidden.",
     invalid_time_display: "Virheellinen aikojen n\xE4ytt\xF6tapa (default_time_display). Sen on oltava mixed, relative tai clock.",
     invalid_rows: "Virheellinen rivim\xE4\xE4r\xE4 (rows). Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n {min}.",
@@ -1140,6 +1147,10 @@ var fi_default = {
     destination_helper: "Omalla rivill\xE4\xE4n pitk\xE4tkin nimet mahtuvat kapeaan korttiin",
     destination_same_line: "Samalla rivill\xE4",
     destination_own_line: "Omalla rivill\xE4\xE4n",
+    trip_location: "Matkan pys\xE4kki",
+    trip_location_helper: "N\xE4yt\xE4 kunkin matkan l\xE4ht\xF6pys\xE4kki tai m\xE4\xE4r\xE4np\xE4\xE4. L\xE4ht\xF6pys\xE4kki on juuri t\xE4m\xE4n matkan pys\xE4kki, ei reitin ensimm\xE4inen pys\xE4kki. Jos l\xE4hde ei ilmoita l\xE4ht\xF6pys\xE4kki\xE4, n\xE4ytet\xE4\xE4n m\xE4\xE4r\xE4np\xE4\xE4.",
+    trip_location_destination: "M\xE4\xE4r\xE4np\xE4\xE4",
+    trip_location_origin: "L\xE4ht\xF6pys\xE4kki",
     combine: "N\xE4yt\xE4 yhten\xE4 listana",
     combine_helper: "Kaikkien pys\xE4kkien l\xE4hd\xF6t ja saapumiset yhdess\xE4 listassa aikaj\xE4rjestyksess\xE4",
     default_time_display: "Aikojen n\xE4ytt\xF6tapa",
@@ -1196,7 +1207,8 @@ var DEFAULTS = {
   destination: "same_line",
   combine: false,
   default_time_display: TIME_DISPLAYS[0],
-  tap_to_switch: false
+  tap_to_switch: false,
+  trip_location: "destination"
 };
 var FULL_ONLY = ["departures", "destination", "show_cancelled", "notices"];
 function stopsSchema(hass, text, layout, customIcon) {
@@ -1231,6 +1243,7 @@ function optionsSchema(text, layout) {
   const schema = [
     { name: "departures", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } },
     dropdown("destination", DESTINATIONS, text),
+    dropdown("trip_location", TRIP_LOCATIONS, text),
     { name: "show_cancelled", selector: { boolean: {} } },
     dropdown("notices", NOTICE_MODES, text),
     { name: "combine", selector: { boolean: {} } },
@@ -2295,6 +2308,9 @@ var DeparturesCard = class extends i4 {
     if (config.destination != null && !DESTINATIONS.includes(config.destination)) {
       throw new Error(translate(browserLanguage(), "common.invalid_destination"));
     }
+    if (config.trip_location != null && !TRIP_LOCATIONS.includes(config.trip_location)) {
+      throw new Error(translate(browserLanguage(), "common.invalid_trip_location"));
+    }
     if (config.notices != null && !NOTICE_MODES.includes(config.notices)) {
       throw new Error(translate(browserLanguage(), "common.invalid_notices"));
     }
@@ -2819,7 +2835,7 @@ var DeparturesCard = class extends i4 {
             <button class="next" @click=${(event) => this.showDetails(key, event.currentTarget)}>
                 ${this.countdown(departure, "countdown")} ${this.badge(departure, "large")}
                 <span class="next-text">
-                    <span class="headsign" title=${departure.headsign ?? A}
+                    <span class="headsign" title=${this.tripLocation(departure) || A}
                         >${this.destination(departure, true, mixed, !beside)}</span
                     >
                     <span class="meta"
@@ -2849,7 +2865,9 @@ var DeparturesCard = class extends i4 {
                 ${cancelled || arrived ? b2`<span class="time">${this.when(cancelled ? departure.scheduled : departure.estimated, cancelled)}</span>` : this.laterTime(departure, "time")}
                 ${this.badge(departure, "small")} ${this.occupancyIndicator(departure)}
                 ${beside ? this.statusIcon(departure, mixed, mixed) : A}
-                <span class="headsign" title=${departure.headsign ?? A}>${this.destination(departure, mixed, mixed, !beside)}</span>
+                <span class="headsign" title=${this.tripLocation(departure) || A}
+                    >${this.destination(departure, mixed, mixed, !beside)}</span
+                >
             </button>
         `;
   }
@@ -2876,9 +2894,14 @@ var DeparturesCard = class extends i4 {
    * the badge on the line above instead, so `icon` is false there.
    */
   destination(departure, direction, mixed = false, icon = true) {
-    const [first, ...rest] = (departure.headsign ?? "").split(" ");
+    const [first, ...rest] = this.tripLocation(departure).split(" ");
     return b2`<span class="first">${icon ? this.statusIcon(departure, direction, mixed) : A}${first}</span
             >${rest.length ? ` ${rest.join(" ")}` : ""}`;
+  }
+  /** The selected stop on this trip, falling back to its headsign when the source has no boarding stop. */
+  tripLocation(departure) {
+    const origin = departure.origin?.trim();
+    return this.config?.trip_location === "origin" && origin ? origin : departure.headsign ?? "";
   }
   /**
    * Which way a departure goes, in front of its destination or origin: a plane takes off or lands, a train leaves or
@@ -3069,7 +3092,7 @@ var DeparturesCard = class extends i4 {
     return b2`<button class="c-row" @click=${(event) => this.showDetails(key, event.currentTarget)}>
             ${this.badge(next, "large")} ${this.occupancyIndicator(next)}
             <span class="c-what">
-                <span class="c-dest" title=${next.headsign ?? A}>${next.headsign ?? ""}</span>
+                <span class="c-dest" title=${this.tripLocation(next) || A}>${this.tripLocation(next)}</span>
                 ${sub ? b2`<span class="c-sub" title=${sub}>${sub}</span>` : A}
             </span>
             ${this.alert(stop.troubles)}
@@ -3115,14 +3138,14 @@ var DeparturesCard = class extends i4 {
       }
     ] : [];
     const parts = others.length ? others.map((other) => ({
-      long: `${other.headsign ?? ""} ${this.timeText(other)}`.trim(),
+      long: `${this.tripLocation(other)} ${this.timeText(other)}`.trim(),
       short: this.timeText(other),
       icon: MODE_ICONS[other.mode] ?? MODE_ICONS.other
     })) : then ? [{ long: `${this.text("common.then")} ${this.timeText(then, true)}` }] : [];
     return b2`<ha-card class="line">
             <button class="l-row look-line ${fit}" @click=${(event) => this.showDetails(key, event.currentTarget)}>
                 ${this.headerIcon(next)}
-                <span class="look-line-main" title=${next.headsign ?? A}>${next.headsign ?? ""}</span>
+                <span class="look-line-main" title=${this.tripLocation(next) || A}>${this.tripLocation(next)}</span>
                 ${this.timeSpan("l-count", this.timeText(next), this.minutesLeft(next) !== null)}
                 ${lineRest([...alerts, ...occupancyParts, ...parts], this.lineFit)}
             </button>
