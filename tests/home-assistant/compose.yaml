@@ -1,0 +1,11 @@
+name: departures-card-harness
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
+    ports:
+      - "127.0.0.1:${HA_HARNESS_PORT:-8123}:8123"
+    volumes:
+      - ./data:/config
+    environment:
+      TZ: UTC
