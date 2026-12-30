@@ -1,7 +1,7 @@
 /** Reading departures sensors, and the times and colours the card shows for them. */
 import { ARRIVED_KEPT_MS, ARRIVED_ROWS, DEPARTURES_VERSION, GONE_AFTER_MS, MODE_COLORS } from "./const";
 import type { HassEntity, HomeAssistant } from "./hass";
-import type { Departure, Direction, SectionConfig, ShownDeparture } from "./types";
+import { OCCUPANCY_LEVELS, type Departure, type Direction, type OccupancyLevel, type SectionConfig, type ShownDeparture } from "./types";
 
 /** The card's `entities` as sections, whether each was written as an entity id or with its heading. */
 export function sectionsOf(entities: Array<string | SectionConfig> | undefined): SectionConfig[] {
@@ -17,7 +17,8 @@ export function stopNotices(value: unknown): string[] {
 
 /** Whether an entity writes the departures format. */
 export function isDeparturesSensor(entity: HassEntity | undefined): boolean {
-    return entity?.attributes?.departures_version === DEPARTURES_VERSION && Array.isArray(entity.attributes.departures);
+    const version = entity?.attributes?.departures_version;
+    return !!entity && (version === 1 || version === DEPARTURES_VERSION) && Array.isArray(entity.attributes.departures);
 }
 
 /** The direction a sensor says it has, or none when it doesn't say, as other sources' departures. */
@@ -45,6 +46,82 @@ export function departuresSensors(hass: HomeAssistant): string[] {
     return Object.keys(hass.states)
         .filter((id) => isDeparturesSensor(hass.states[id]))
         .sort();
+}
+
+export type OccupancyTone = "available" | "few" | "standing" | "full" | "unknown";
+
+export interface OccupancyInfo {
+    /** A translated card string for one normalized occupancy level. */
+    translationKey: string;
+    shortTranslationKey: string;
+    tone: OccupancyTone;
+}
+
+export interface CarriageOccupancyInfo {
+    carriage: string;
+    occupancy: OccupancyInfo;
+}
+
+const OCCUPANCY_INFO: Record<OccupancyLevel, OccupancyInfo> = {
+    empty: { translationKey: "common.occupancy_empty", shortTranslationKey: "common.occupancy_short_empty", tone: "available" },
+    low: { translationKey: "common.occupancy_low", shortTranslationKey: "common.occupancy_short_low", tone: "available" },
+    moderate: { translationKey: "common.occupancy_moderate", shortTranslationKey: "common.occupancy_short_moderate", tone: "few" },
+    high: { translationKey: "common.occupancy_high", shortTranslationKey: "common.occupancy_short_high", tone: "standing" },
+    very_high: { translationKey: "common.occupancy_very_high", shortTranslationKey: "common.occupancy_short_very_high", tone: "full" },
+    full: { translationKey: "common.occupancy_full", shortTranslationKey: "common.occupancy_short_full", tone: "full" },
+    unknown: { translationKey: "common.occupancy_unknown", shortTranslationKey: "common.occupancy_short_unknown", tone: "unknown" },
+};
+
+/** Read only values in the shared occupancy scale. Provider-specific codes belong in the source integration. */
+export function occupancyInfo(value: unknown): OccupancyInfo | undefined {
+    return typeof value === "string" && OCCUPANCY_LEVELS.includes(value as OccupancyLevel)
+        ? OCCUPANCY_INFO[value as OccupancyLevel]
+        : undefined;
+}
+
+export interface OccupancyBreakdownInfo {
+    type: string;
+    label: string;
+    items: CarriageOccupancyInfo[];
+}
+
+/** Valid typed occupancy groups, preserving source order and skipping malformed entries. */
+export function occupancyBreakdowns(value: unknown): OccupancyBreakdownInfo[] {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+    return value.flatMap((rawGroup) => {
+        if (typeof rawGroup !== "object" || rawGroup === null || Array.isArray(rawGroup)) {
+            return [];
+        }
+        const group = rawGroup as Record<string, unknown>;
+        const type = typeof group.type === "string" ? group.type.trim().toLowerCase() : "";
+        const label = typeof group.label === "string" ? group.label.trim() : "";
+        if (!type || !label || !Array.isArray(group.items)) {
+            return [];
+        }
+        const items = group.items.flatMap((rawItem, index) => {
+            if (typeof rawItem !== "object" || rawItem === null || Array.isArray(rawItem)) {
+                return [];
+            }
+            const item = rawItem as Record<string, unknown>;
+            const occupancy = occupancyInfo(item.occupancy);
+            if (!occupancy) {
+                return [];
+            }
+            const itemLabel = typeof item.label === "string" ? item.label.trim() : "";
+            const id = typeof item.id === "string" || typeof item.id === "number" ? String(item.id) : "";
+            return [{ carriage: itemLabel || id || String(index + 1), occupancy }];
+        });
+        return items.length ? [{ type, label, items }] : [];
+    });
+}
+
+/** Per-carriage details for train and metro renderers. */
+export function carriageOccupancies(value: unknown): CarriageOccupancyInfo[] {
+    return occupancyBreakdowns(value)
+        .filter((breakdown) => breakdown.type === "carriage")
+        .flatMap((breakdown) => breakdown.items);
 }
 
 /**

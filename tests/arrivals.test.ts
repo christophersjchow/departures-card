@@ -31,7 +31,7 @@ function hass(sensors: Record<string, Sensor>): HomeAssistant {
                     entity_id: id,
                     state: "2026-03-14T10:00:00+00:00",
                     last_changed: "2026-03-14",
-                    attributes: { departures_version: 1, stop_name: "Esimerkkilä", attribution: "Finavia", ...sensor },
+                    attributes: { departures_version: 2, stop_name: "Esimerkkilä", attribution: "Finavia", ...sensor },
                 },
             ]),
         ),
